@@ -44,7 +44,7 @@ $total = (int) $countStmt->fetchColumn();
 $totalPages = max(1, (int) ceil($total / $perPage));
 
 // Ambil data halaman ini
-$sql = "SELECT l.id, l.kepada, l.perihal_surat, l.nama_kegiatan, l.tanggal_waktu_rapat,
+$sql = "SELECT l.id, l.nama_pelapor, l.kepada, l.perihal_surat, l.nama_kegiatan, l.tanggal_waktu_rapat,
                l.tempat_rapat, l.pimpinan_rapat, l.filename, l.file_size, l.created_at,
                u.nama_lengkap AS created_by_name
         FROM laporan l
@@ -102,7 +102,7 @@ $formatDate = function ($datetime) {
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
                     <span>Monitoring</span>
                 </a>
-                <a href="../public/index.html" class="nav-item">
+                <a href="../public/index.php" class="nav-item">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     <span>Buat Laporan</span>
                 </a>
@@ -115,7 +115,7 @@ $formatDate = function ($datetime) {
                 <form method="POST" action="logout.php" style="margin:0;">
                     <?= csrf_field() ?>
                     <button type="submit" class="nav-item nav-item-btn">
-                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2=x`"9" y2="12"/></svg>
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                         <span>Logout</span>
                     </button>
                 </form>
@@ -147,6 +147,12 @@ $formatDate = function ($datetime) {
                     <h2>Monitoring Laporan</h2>
                     <p>Daftar laporan yang telah di-export ke PDF dan tersimpan di database.</p>
                 </section>
+
+                <?php if (($_GET['msg'] ?? '') === 'deleted'): ?>
+                    <div class="alert alert-success" style="background:#e6fffa; color:#2c7a7b; border-left:4px solid #2c7a7b; margin-bottom:20px; padding:12px 16px; border-radius:4px; font-size:0.9rem;">
+                        Laporan berhasil dihapus.
+                    </div>
+                <?php endif; ?>
 
                 <section class="stat-row">
                     <div class="stat-box stat-box--blue">
@@ -191,7 +197,7 @@ $formatDate = function ($datetime) {
                     <table class="laporan-table">
                         <thead>
                             <tr>
-                                <th>#</th>
+                                <th>No</th>
                                 <th>Perihal</th>
                                 <th>Nama Kegiatan</th>
                                 <th>Tanggal Rapat</th>
@@ -210,7 +216,10 @@ $formatDate = function ($datetime) {
                                         <td><?= $offset + $i + 1 ?></td>
                                         <td>
                                             <div class="cell-title"><?= htmlspecialchars($row['perihal_surat'], ENT_QUOTES, 'UTF-8') ?></div>
-                                            <div class="cell-sub">Kepada: <?= htmlspecialchars($row['kepada'], ENT_QUOTES, 'UTF-8') ?></div>
+                                            <div class="cell-sub">
+                                                Pelapor: <?= htmlspecialchars($row['nama_pelapor'], ENT_QUOTES, 'UTF-8') ?><br>
+                                                Kepada: <?= htmlspecialchars($row['kepada'], ENT_QUOTES, 'UTF-8') ?>
+                                            </div>
                                         </td>
                                         <td><?= htmlspecialchars($row['nama_kegiatan'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td><?= $formatDate($row['tanggal_waktu_rapat']) ?></td>
@@ -222,6 +231,11 @@ $formatDate = function ($datetime) {
                                                target="_blank" class="btn-action btn-view">Lihat</a>
                                             <a href="download_laporan.php?id=<?= (int) $row['id'] ?>&mode=download"
                                                class="btn-action btn-download">Unduh</a>
+                                            <form method="POST" action="delete_laporan.php" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus laporan ini?');">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="id" value="<?= (int) $row['id'] ?>">
+                                                <button type="submit" class="btn-action btn-delete">Hapus</button>
+                                            </form>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

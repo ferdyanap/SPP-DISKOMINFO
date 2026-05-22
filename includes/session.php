@@ -13,7 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
         'path'     => '/',
         'secure'   => $secure,
         'httponly' => true,
-        'samesite' => 'Strict',
+        'samesite' => 'Lax',
     ]);
     session_name('SPPSESSID');
     session_start();
@@ -23,11 +23,16 @@ function is_logged_in(): bool {
     return isset($_SESSION['user_id']);
 }
 
+function is_admin(): bool {
+    $user = current_user();
+    return $user && ($user['role'] ?? '') === 'admin';
+}
+
 function current_user(): ?array {
     if (!is_logged_in()) return null;
     static $user = null;
     if ($user === null) {
-        $stmt = db()->prepare('SELECT id, username, nama_lengkap, last_login FROM users WHERE id = ? LIMIT 1');
+        $stmt = db()->prepare('SELECT id, username, nama_lengkap, role, last_login FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([$_SESSION['user_id']]);
         $user = $stmt->fetch() ?: null;
     }

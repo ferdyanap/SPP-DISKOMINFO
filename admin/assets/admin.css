@@ -114,14 +114,14 @@ body {
     border-left: 4px solid #b71c1c;
 }
 
-.auth-footer {
+/* .auth-footer {
     margin-top: 28px;
     text-align: center;
     font-size: 0.8rem;
     color: #999;
     border-top: 1px solid #eee;
     padding-top: 16px;
-}
+} */
 
 .auth-footer a {
     color: #003366;
@@ -215,12 +215,27 @@ body {
 
 .nav-item span {
     font-size: 0.9rem;
-    transition: opacity 0.3s;
+    transition: opacity 0.2s;
+    overflow: hidden;
+}
+
+.sidebar.collapsed .nav-item {
+    justify-content: center;
+    padding: 12px 0;
+    gap: 0;
 }
 
 .sidebar.collapsed .nav-item span {
     opacity: 0;
     width: 0;
+    margin: 0;
+    display: none;
+}
+
+.sidebar.collapsed .nav-item.active {
+    border-left: none;
+    padding-left: 0;
+    border-right: 3px solid #4d9aff;
 }
 
 .nav-item:hover, .nav-item.active {
@@ -233,6 +248,12 @@ body {
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.sidebar-footer form {
+    margin: 0;
+    padding: 0;
+    display: block;
+}
+
 .sidebar-footer .nav-item-btn {
     background: none;
     border: none;
@@ -242,6 +263,17 @@ body {
     font-family: inherit;
     font-size: inherit;
     color: rgba(255, 255, 255, 0.7);
+    outline: none;
+}
+
+.sidebar-footer .nav-item-btn:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.sidebar.collapsed .sidebar-footer .nav-item-btn {
+    padding: 12px 0;
+    justify-content: center;
 }
 
 .sidebar-overlay {
@@ -649,6 +681,14 @@ body {
 .btn-download {
     background: #003366;
     color: #fff;
+}
+
+.btn-delete {
+    background: #fdecea;
+    color: #b71c1c;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
 }
 
 .pagination {

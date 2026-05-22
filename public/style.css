@@ -3,132 +3,404 @@
   padding: 0;
   box-sizing: border-box;
   font-family:
-    "inter",
+    "Inter",
     -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
     sans-serif;
 }
 
+:root {
+  --primary: #003366;
+  --primary-dark: #002244;
+  --primary-light: #e8eef5;
+  --accent: #c8a44b;
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --border: #e1e6ed;
+  --text: #1f2a37;
+  --text-muted: #6b7280;
+  --danger: #c0392b;
+  --danger-dark: #962d22;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+  --radius: 6px;
+}
+
 body {
-  background-image: url("bg1.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background: var(--bg);
   min-height: 100vh;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+/* ===== Top Bar ===== */
+.topbar {
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 28px;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-md);
+  position: sticky;
+  top: 0;
+  z-index: 100;
 }
 
-.login-wrapper {
-  width: 100%;
-  padding: 25px;
+.topbar-brand {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 
-.login-box {
-  background: #ffffff;
-  width: 100%;
-  max-width: 750px;
-  padding: 40px 50px;
-  border-radius: 4px;
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-  border-top: 5px solid #003366; /* Warna biru dinas */
+.topbar-brand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 50%;
+  padding: 4px;
+  flex-shrink: 0;
 }
 
-.login-header {
-  text-align: center;
-  margin-bottom: 30px;
+.topbar-brand-text {
+  min-width: 0;
 }
 
-.login-header img {
-  width: 80px;
-  margin-bottom: 15px;
+.topbar-brand-text h1 {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.login-header h2 {
-  font-size: 1.4rem;
-  color: #003366;
+.topbar-brand-text span {
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.user-info {
+  text-align: right;
+  line-height: 1.25;
+}
+
+.user-info strong {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.user-info small {
+  font-size: 0.72rem;
+  opacity: 0.8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.btn-logout {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-logout:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn-logout svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+/* ===== Page Layout ===== */
+.page {
+  max-width: 920px;
+  margin: 28px auto;
+  padding: 0 20px 60px;
+}
+
+.page-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--border);
+}
+
+.page-header h2 {
+  font-size: 1.5rem;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.page-header p {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+/* ===== Card / Form Container ===== */
+.card {
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.card-body {
+  padding: 32px 36px;
+}
+
+.form-section {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.form-section:last-of-type {
+  border-bottom: none;
+  padding-bottom: 0;
+  margin-bottom: 8px;
+}
+
+.form-section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
   text-transform: uppercase;
   letter-spacing: 1px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.login-header p {
-  color: #777;
-  font-size: 0.9rem;
-  margin-top: 5px;
+.form-section-title::before {
+  content: "";
+  width: 4px;
+  height: 16px;
+  background: var(--accent);
+  border-radius: 2px;
 }
 
-/* Input Styles */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* ===== Inputs ===== */
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
 }
 
 .form-group label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #333;
-  margin-bottom: 8px;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.form-group label .req {
+  color: var(--danger);
+  margin-left: 2px;
 }
 
 .form-group input,
-.form-group textarea { /* Added textarea here */
+.form-group textarea,
+.form-group select {
   width: 100%;
-  padding: 12px 15px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  background: #fdfdfd;
-  transition: all 0.3s;
-  resize: vertical; /* Added for vertical resizing only */
+  padding: 10px 13px;
+  border: 1px solid #cfd6e0;
+  border-radius: var(--radius);
+  background: #fbfcfd;
+  font-size: 0.92rem;
+  color: var(--text);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.form-group textarea {
+  min-height: 92px;
+  line-height: 1.6;
 }
 
 .form-group input:focus,
-.form-group textarea:focus { /* Added textarea here */
+.form-group textarea:focus,
+.form-group select:focus {
   outline: none;
-  border-color: #003366;
+  border-color: var(--primary);
   background: #fff;
-  box-shadow: 0 0 5px rgba(0, 51, 102, 0.2);
+  box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.12);
 }
 
-/* Button Styles */
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #9aa3b0;
+}
+
+/* ===== Buttons ===== */
+.button-group {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.btn {
+  flex: 1;
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--primary);
+  border: 1px solid var(--primary);
+}
+
+.btn-secondary:hover {
+  background: var(--primary-light);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Legacy alias for script.js compatibility */
 .btn-login {
-  width: 100%;
-  padding: 14px;
-  background: #003366;
+  flex: 1;
+  padding: 12px 20px;
+  background: var(--primary);
   color: #fff;
   border: none;
-  border-radius: 4px;
-  font-weight: bold;
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
   cursor: pointer;
-  transition: background 0.3s;
-  letter-spacing: 1px;
-  margin-bottom: 10px; /* Add some space below buttons if they are not in a group */
+  transition: background 0.2s;
 }
 
 .btn-login:hover {
-  background: #002244;
+  background: var(--primary-dark);
 }
 
-.button-group {
-    display: flex;
-    gap: 10px; /* Space between buttons */
-    margin-top: 20px;
-    margin-bottom: 20px; /* Add some space below the button group */
+.btn-login:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.button-group .btn-login {
-    flex: 1; /* Allow buttons to take equal width within the group */
-    width: auto; /* Override the 100% width for individual buttons in a group */
-    margin-bottom: 0; /* Remove bottom margin if inside a group */
+/* ===== Preview ===== */
+#reportPreview {
+  margin-top: 22px;
+  border: 1px solid #2b2b2b;
+  border-radius: var(--radius);
+  background: #323639;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
 }
 
-.form-footer {
-  margin-top: 30px;
+/* ===== Footer ===== */
+.page-footer {
   text-align: center;
-  font-size: 0.75rem;
-  color: #999;
-  border-top: 1px solid #eee;
-  padding-top: 15px;
+  margin-top: 28px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 720px) {
+  .topbar {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+
+  .topbar-brand-text h1 {
+    font-size: 0.88rem;
+  }
+
+  .topbar-brand-text span {
+    font-size: 0.7rem;
+  }
+
+  .user-info {
+    display: none;
+  }
+
+  .card-body {
+    padding: 22px 18px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .button-group {
+    flex-direction: column;
+  }
+
+  .page {
+    margin: 16px auto;
+    padding: 0 12px 40px;
+  }
+
+  .page-header h2 {
+    font-size: 1.2rem;
+  }
 }

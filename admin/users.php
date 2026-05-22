@@ -13,7 +13,7 @@ $error_msg   = '';
 
 // --- PROSES ACTION (POST) ---
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!verify_csrf($_POST['csrf_token'] ?? '')) {
+    if (!csrf_verify($_POST['csrf_token'] ?? '')) {
         $error_msg = 'Invalid CSRF token.';
     } else {
         $action = $_POST['action'] ?? '';
@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $nip       = trim($_POST['nip'] ?? '');
             $pangkat   = trim($_POST['pangkat'] ?? '');
             $pin       = $_POST['pin'] ?? '';
+            $role      = $_POST['role'] ?? 'user';
 
             if (!$nama || !$pin) {
                 $error_msg = 'Nama dan PIN wajib diisi.';
@@ -33,11 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     // Gunakan NIP sebagai username internal agar unik, atau random jika NIP kosong
                     $internal_username = $nip ? $nip : 'user_' . bin2hex(random_bytes(4));
 
-                    $stmt = db()->prepare("INSERT INTO users (username, password_hash, nama_lengkap) VALUES (?, ?, ?)");
+                    $stmt = db()->prepare("INSERT INTO users (username, password_hash, nama_lengkap, role) VALUES (?, ?, ?, ?)");
                     $stmt->execute([
                         $internal_username,
                         password_hash($pin, PASSWORD_DEFAULT),
-                        $nama
+                        $nama,
+                        $role
                     ]);
                     $userId = db()->lastInsertId();
 
@@ -45,13 +47,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute([$userId, $nama, $nip, $pangkat]);
 
                     db()->commit();
-                    $success_msg = 'Staf berhasil ditambahkan dengan PIN baru.';
+                    $success_msg = 'Staf berhasil ditambahkan.';
                 } catch (Throwable $e) {
                     db()->rollBack();
                     $error_msg = 'Error: ' . $e->getMessage();
                     if (strpos($error_msg, 'Duplicate entry') !== false) {
                         $error_msg = 'NIP sudah terdaftar.';
                     }
+                }
+            }
+        } elseif ($action === 'update') {
+            $id      = (int) ($_POST['id'] ?? 0);
+            $nama    = trim($_POST['nama'] ?? '');
+            $nip     = trim($_POST['nip'] ?? '');
+            $pangkat = trim($_POST['pangkat'] ?? '');
+            $pin     = $_POST['pin'] ?? ''; // Opsional
+            $role    = $_POST['role'] ?? 'user';
+
+            if (!$id || !$nama) {
+                $error_msg = 'ID dan Nama wajib diisi.';
+            } else {
+                try {
+                    db()->beginTransaction();
+                    
+                    $stmt = db()->prepare("SELECT user_id FROM stafs WHERE id = ?");
+                    $stmt->execute([$id]);
+                    $staf = $stmt->fetch();
+
+                    if ($staf) {
+                        $sqlUser = "UPDATE users SET nama_lengkap = ?, role = ?";
+                        $paramsUser = [$nama, $role];
+                        
+                        if ($pin) {
+                            $sqlUser .= ", password_hash = ?";
+                            $paramsUser[] = password_hash($pin, PASSWORD_DEFAULT);
+                        }
+                        
+                        if ($nip) {
+                            $sqlUser .= ", username = ?";
+                            $paramsUser[] = $nip;
+                        }
+
+                        $sqlUser .= " WHERE id = ?";
+                        $paramsUser[] = $staf['user_id'];
+                        
+                        $stmt = db()->prepare($sqlUser);
+                        $stmt->execute($paramsUser);
+
+                        $stmt = db()->prepare("UPDATE stafs SET nama = ?, nip = ?, pangkat_golongan = ? WHERE id = ?");
+                        $stmt->execute([$nama, $nip, $pangkat, $id]);
+
+                        db()->commit();
+                        $success_msg = 'Data staf berhasil diperbarui.';
+                    } else {
+                        $error_msg = 'Data tidak ditemukan.';
+                    }
+                } catch (Throwable $e) {
+                    db()->rollBack();
+                    $error_msg = 'Error: ' . $e->getMessage();
                 }
             }
         } elseif ($action === 'delete') {
@@ -75,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // --- AMBIL DATA STAF ---
 $stafs = db()->query("
-    SELECT s.*, u.last_login 
+    SELECT s.*, u.last_login, u.role 
     FROM stafs s 
     LEFT JOIN users u ON s.user_id = u.id 
     ORDER BY s.id DESC
@@ -89,12 +142,75 @@ $stafs = db()->query("
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kelola User - SPP DISKOMINFO</title>
     <link rel="stylesheet" href="assets/admin.css?v=<?= @filemtime(__DIR__ . '/assets/admin.css') ?: time() ?>">
+    <style>
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .modal-header {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 { margin: 0; color: #003366; }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; color: #4b5563; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+        .modal-footer { margin-top: 20px; text-align: right; }
+        .btn-view { background: #e0f2fe; color: #0369a1; }
+        .btn-edit { background: #fef3c7; color: #92400e; }
+        .actions-cell { display: flex; gap: 8px; justify-content: center; }
+        .actions-cell form { margin: 0; }
+        .btn-action {
+            border: none;
+            cursor: pointer;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .btn-action:hover {
+            opacity: 0.8;
+        }
+        .time-ago {
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+    </style>
 </head>
 <body>
     <div class="admin-layout">
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-        <!-- SIDEBAR -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <img src="../public/logo.png" alt="Logo">
@@ -105,7 +221,7 @@ $stafs = db()->query("
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
                     <span>Monitoring</span>
                 </a>
-                <a href="../public/index.html" class="nav-item">
+                <a href="../public/index.php" class="nav-item">
                     <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
                     <span>Buat Laporan</span>
                 </a>
@@ -125,7 +241,6 @@ $stafs = db()->query("
             </div>
         </aside>
 
-        <!-- MAIN CONTENT -->
         <main class="main-content" id="main-content">
             <header class="top-bar">
                 <button class="toggle-btn" id="toggle-btn" aria-label="Toggle sidebar">
@@ -185,6 +300,13 @@ $stafs = db()->query("
                             <label style="display:block; font-size:0.8rem; font-weight:600; color:#4b5563; margin-bottom:6px;">PIN Keamanan (6 Angka)</label>
                             <input type="password" name="pin" required maxlength="6" pattern="[0-9]*" inputmode="numeric" placeholder="Contoh: 123456" style="width:100%; padding:10px 14px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem;">
                         </div>
+                        <div>
+                            <label style="display:block; font-size:0.8rem; font-weight:600; color:#4b5563; margin-bottom:6px;">Role</label>
+                            <select name="role" required style="width:100%; padding:10px 14px; border:1px solid #d1d5db; border-radius:6px; font-size:0.9rem; background: white;">
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
                         <div style="display:flex; align-items:flex-end;">
                             <button type="submit" class="btn-primary" style="margin:0; height:42px; border-radius:6px;">Simpan User</button>
                         </div>
@@ -197,13 +319,14 @@ $stafs = db()->query("
                             <tr>
                                 <th>Nama / NIP</th>
                                 <th>Pangkat/Gol</th>
+                                <th>Role</th>
                                 <th>Login Terakhir</th>
-                                <th style="text-align:right;">Aksi</th>
+                                <th style="text-align:center;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (!$stafs): ?>
-                                <tr><td colspan="4" class="empty-row">Belum ada data staf.</td></tr>
+                                <tr><td colspan="5" class="empty-row">Belum ada data staf.</td></tr>
                             <?php else: ?>
                                 <?php foreach ($stafs as $s): ?>
                                     <tr>
@@ -212,14 +335,27 @@ $stafs = db()->query("
                                             <div class="cell-sub">NIP: <?= htmlspecialchars($s['nip'] ?: '-', ENT_QUOTES, 'UTF-8') ?></div>
                                         </td>
                                         <td><?= htmlspecialchars($s['pangkat_golongan'] ?: '-', ENT_QUOTES, 'UTF-8') ?></td>
-                                        <td><span style="font-size:0.8rem; color:#6b7280;"><?= $s['last_login'] ?: 'Belum pernah' ?></span></td>
-                                        <td style="text-align:right;">
-                                            <form method="POST" onsubmit="return confirm('Hapus user ini?');" style="margin:0;">
-                                                <?= csrf_field() ?>
-                                                <input type="hidden" name="action" value="delete">
-                                                <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
-                                                <button type="submit" class="btn-action" style="background:#fee2e2; color:#b91c1c; border:none; cursor:pointer; padding:6px 12px; border-radius:4px;">Hapus</button>
-                                            </form>
+                                        <td>
+                                            <span style="padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; background: <?= $s['role'] === 'admin' ? '#dcfce7' : '#f3f4f6' ?>; color: <?= $s['role'] === 'admin' ? '#166534' : '#374151' ?>;">
+                                                <?= htmlspecialchars($s['role'], ENT_QUOTES, 'UTF-8') ?>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="time-ago" data-time="<?= $s['last_login'] ?>">
+                                                <?= $s['last_login'] ?: 'Belum pernah' ?>
+                                            </span>
+                                        </td>
+                                        <td style="text-align:center;">
+                                            <div class="actions-cell">
+                                                <button type="button" class="btn-action btn-view" onclick="viewUser(<?= htmlspecialchars(json_encode($s)) ?>)">Lihat</button>
+                                                <button type="button" class="btn-action btn-edit" onclick="editUser(<?= htmlspecialchars(json_encode($s)) ?>)">Edit</button>
+                                                <form method="POST" onsubmit="return confirm('Hapus user ini?');">
+                                                    <?= csrf_field() ?>
+                                                    <input type="hidden" name="action" value="delete">
+                                                    <input type="hidden" name="id" value="<?= (int) $s['id'] ?>">
+                                                    <button type="submit" class="btn-action" style="background:#fee2e2; color:#b91c1c; border:none; cursor:pointer; padding:6px 12px; border-radius:4px;">Hapus</button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -231,7 +367,138 @@ $stafs = db()->query("
         </main>
     </div>
 
+    <!-- MODAL EDIT -->
+    <div id="modal-edit" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Data Staf</h3>
+                <button class="close-modal" onclick="closeModal('modal-edit')">&times;</button>
+            </div>
+            <form method="POST">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="id" id="edit-id">
+                
+                <div class="form-group">
+                    <label>Nama Lengkap</label>
+                    <input type="text" name="nama" id="edit-nama" required>
+                </div>
+                <div class="form-group">
+                    <label>NIP</label>
+                    <input type="text" name="nip" id="edit-nip">
+                </div>
+                <div class="form-group">
+                    <label>Pangkat / Golongan</label>
+                    <input type="text" name="pangkat" id="edit-pangkat">
+                </div>
+                <div class="form-group">
+                    <label>PIN Baru (Kosongkan jika tidak ganti)</label>
+                    <input type="password" name="pin" maxlength="6" pattern="[0-9]*" inputmode="numeric">
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select name="role" id="edit-role" required style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; background: white;">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn-action" onclick="closeModal('modal-edit')">Batal</button>
+                    <button type="submit" class="btn-primary" style="margin:0;">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL VIEW -->
+    <div id="modal-view" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Detail Staf</h3>
+                <button class="close-modal" onclick="closeModal('modal-view')">&times;</button>
+            </div>
+            <div style="line-height: 1.6;">
+                <p><strong>Nama:</strong> <span id="view-nama"></span></p>
+                <p><strong>NIP:</strong> <span id="view-nip"></span></p>
+                <p><strong>Pangkat/Gol:</strong> <span id="view-pangkat"></span></p>
+                <p><strong>Role:</strong> <span id="view-role"></span></p>
+                <p><strong>Login Terakhir:</strong> <span id="view-login-detail"></span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-primary" onclick="closeModal('modal-view')">Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <script>
+        // Time Ago Realtime Function
+        function timeAgo(dateString) {
+            if (!dateString) return 'Belum pernah';
+            
+            const date = new Date(dateString);
+            const now = new Date();
+            const seconds = Math.floor((now - date) / 1000);
+
+            if (seconds < 5) return 'Baru saja';
+            if (seconds < 60) return seconds + ' detik yang lalu';
+            
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return minutes + ' menit yang lalu';
+            
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return hours + ' jam yang lalu';
+            
+            const days = Math.floor(hours / 24);
+            if (days < 30) return days + ' hari yang lalu';
+            
+            return date.toLocaleString('id-ID', { 
+                day: '2-digit', 
+                month: 'short', 
+                year: 'numeric', 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        }
+
+        function updateAllTimes() {
+            document.querySelectorAll('.time-ago').forEach(el => {
+                const timestamp = el.getAttribute('data-time');
+                if (timestamp) {
+                    el.textContent = timeAgo(timestamp);
+                }
+            });
+        }
+
+        // Update every 30 seconds
+        setInterval(updateAllTimes, 30000);
+        updateAllTimes();
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('show');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+
+        function viewUser(data) {
+            document.getElementById('view-nama').textContent = data.nama;
+            document.getElementById('view-nip').textContent = data.nip || '-';
+            document.getElementById('view-pangkat').textContent = data.pangkat_golongan || '-';
+            document.getElementById('view-role').textContent = (data.role || 'user').toUpperCase();
+            document.getElementById('view-login-detail').textContent = data.last_login ? timeAgo(data.last_login) + ' (' + data.last_login + ')' : 'Belum pernah';
+            openModal('modal-view');
+        }
+
+        function editUser(data) {
+            document.getElementById('edit-id').value = data.id;
+            document.getElementById('edit-nama').value = data.nama;
+            document.getElementById('edit-nip').value = data.nip || '';
+            document.getElementById('edit-pangkat').value = data.pangkat_golongan || '';
+            document.getElementById('edit-role').value = data.role || 'user';
+            openModal('modal-edit');
+        }
+
         const toggleBtn = document.getElementById('toggle-btn');
         const sidebar = document.getElementById('sidebar');
         const mainContent = document.getElementById('main-content');

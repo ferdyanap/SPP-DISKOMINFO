@@ -2,9 +2,13 @@
 require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/csrf.php';
 
-// Kalau sudah login, langsung ke dashboard.
+// Kalau sudah login, arahkan sesuai role.
 if (is_logged_in()) {
-    header('Location: dashboard.php');
+    if (is_admin()) {
+        header('Location: dashboard.php');
+    } else {
+        header('Location: ../public/index.php');
+    }
     exit;
 }
 
@@ -14,7 +18,13 @@ const LOCK_SECONDS = 60;
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_require($_POST['csrf_token'] ?? null);
+    if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+        // Token invalid (sesi kadaluarsa / tab lama). Regenerate dan minta ulang
+        // tanpa membunuh halaman dengan 419 polos.
+        unset($_SESSION['csrf_token']);
+        $error = 'Sesi telah kadaluarsa. Silakan masukkan PIN kembali.';
+        goto render_form;
+    }
 
     // Rate limit check
     $attempts  = $_SESSION['login_attempts']  ?? 0;
@@ -29,9 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'PIN wajib diisi.';
         } else {
             // Kita ambil semua user dan cek hash PIN-nya
-            // Karena tidak ada username, kita harus iterasi atau memiliki kolom khusus.
-            // Untuk efisiensi, kita ambil semua user. Biasanya jumlah admin/staf tidak ribuan.
-            $stmt = db()->query('SELECT id, password_hash FROM users');
+            $stmt = db()->query('SELECT id, password_hash, role FROM users');
             $users = $stmt->fetchAll();
             
             $authenticated_user = null;
@@ -52,7 +60,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $upd = db()->prepare('UPDATE users SET last_login = NOW() WHERE id = ?');
                 $upd->execute([$authenticated_user['id']]);
 
-                header('Location: dashboard.php');
+                // Redirect based on role
+                if ($authenticated_user['role'] === 'admin') {
+                    header('Location: dashboard.php');
+                } else {
+                    header('Location: ../public/index.php');
+                }
                 exit;
             }
 
@@ -69,6 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+render_form:
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -109,9 +123,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn-primary">Masuk</button>
         </form>
 
-        <p class="auth-footer">
-            <a href="../public/index.html">&larr; Kembali ke halaman publik</a>
-        </p>
+        <!-- <p class="auth-footer">
+            <a href="../public/index.php">&larr; Kembali ke halaman publik</a>
+        </p> -->
     </main>
 </body>
 </html>

@@ -30,6 +30,8 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
       - ./database/migration_stafs.sql:/docker-entrypoint-initdb.d/2-migration_stafs.sql
       - ./database/migration_laporan.sql:/docker-entrypoint-initdb.d/3-migration_laporan.sql
+      - ./database/migration_laporan_selesai.sql:/docker-entrypoint-initdb.d/4-migration_laporan_selesai.sql
+      - ./database/migration_role.sql:/docker-entrypoint-initdb.d/5-migration_role.sql
 
 volumes:
   db_data:
