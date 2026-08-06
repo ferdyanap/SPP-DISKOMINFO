@@ -3,12 +3,134 @@ document.addEventListener('DOMContentLoaded', () => {
     const exportPdfBtn = document.getElementById('exportPdfBtn');
     const reportPreview = document.getElementById('reportPreview');
     const previewContent = document.getElementById('previewContent');
+    const sdSelesaiCheckbox = document.getElementById('sdSelesai');
+    const tanggalWaktuSelesaiInput = document.getElementById('tanggalWaktuSelesai');
+
+    // Handle checkbox change
+    sdSelesaiCheckbox.addEventListener('change', () => {
+        if (sdSelesaiCheckbox.checked) {
+            tanggalWaktuSelesaiInput.disabled = true;
+            tanggalWaktuSelesaiInput.removeAttribute('required');
+            tanggalWaktuSelesaiInput.style.opacity = '0.5';
+        } else {
+            tanggalWaktuSelesaiInput.disabled = false;
+            tanggalWaktuSelesaiInput.setAttribute('required', 'required');
+            tanggalWaktuSelesaiInput.style.opacity = '1';
+        }
+    });
 
     let lastBlobUrl = null;
     let logoDataUrl = null;
     let logoAspect = 1; // width / height
     let ttdDataUrl = null;
     let ttdAspect = 1;
+
+    // ===== Dokumentasi Kegiatan =====
+    const dokumentasiList = document.getElementById('dokumentasiList');
+    const dokHariTemplate = document.getElementById('dokHariTemplate');
+    const tambahHariBtn = document.getElementById('tambahHariBtn');
+    let dokumentasiHari = []; // [{ label: '', photos: [{dataUrl, aspect}] }]
+
+    const loadPhotoFile = (file) => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const maxW = 1000;
+                const scale = Math.min(1, maxW / img.naturalWidth);
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth * scale;
+                canvas.height = img.naturalHeight * scale;
+                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.8), aspect: img.naturalWidth / img.naturalHeight });
+            };
+            img.onerror = () => resolve(null);
+            img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+    });
+
+    const renderFotoThumb = (gridEl, hariState) => {
+        gridEl.innerHTML = '';
+        hariState.photos.forEach((foto, idx) => {
+            const thumb = document.createElement('div');
+            thumb.className = 'dok-foto-thumb';
+            thumb.innerHTML = `<img src="${foto.dataUrl}" alt="Foto dokumentasi"><button type="button" class="dok-foto-hapus" title="Hapus foto">&times;</button>`;
+            thumb.querySelector('.dok-foto-hapus').addEventListener('click', () => {
+                hariState.photos.splice(idx, 1);
+                renderFotoThumb(gridEl, hariState);
+            });
+            gridEl.appendChild(thumb);
+        });
+    };
+
+    const addHariBlock = () => {
+        const hariState = { label: '', photos: [] };
+        dokumentasiHari.push(hariState);
+
+        const node = dokHariTemplate.content.cloneNode(true);
+        const wrapper = node.querySelector('.dok-hari');
+        const labelInput = node.querySelector('.dok-label');
+        const gridEl = node.querySelector('.dok-foto-grid');
+        const fotoInput = node.querySelector('.dok-foto-input');
+        const hapusHariBtn = node.querySelector('.btn-hapus-hari');
+
+        labelInput.addEventListener('input', () => { hariState.label = labelInput.value; });
+
+        fotoInput.addEventListener('change', async () => {
+            const files = Array.from(fotoInput.files || []);
+            for (const file of files) {
+                const foto = await loadPhotoFile(file);
+                if (foto) hariState.photos.push(foto);
+            }
+            renderFotoThumb(gridEl, hariState);
+            fotoInput.value = '';
+        });
+
+        hapusHariBtn.addEventListener('click', () => {
+            const idx = dokumentasiHari.indexOf(hariState);
+            if (idx !== -1) dokumentasiHari.splice(idx, 1);
+            wrapper.remove();
+        });
+
+        dokumentasiList.appendChild(node);
+    };
+
+    if (tambahHariBtn) {
+        tambahHariBtn.addEventListener('click', addHariBlock);
+    }
+
+    // ===== Koreksi Ketikan (AI) =====
+    document.querySelectorAll('.btn-ai-fix').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            const targetId = btn.getAttribute('data-target');
+            const textarea = document.getElementById(targetId);
+            if (!textarea || !textarea.value.trim()) {
+                alert('Isi teks terlebih dahulu sebelum dikoreksi.');
+                return;
+            }
+            const teksAsli = textarea.value;
+            btn.disabled = true;
+            const labelAsli = btn.textContent;
+            btn.textContent = 'Memproses...';
+            try {
+                const res = await fetch('../api/koreksi_teks.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ teks: teksAsli }),
+                });
+                const result = await res.json().catch(() => ({ ok: false, error: 'Respon server tidak valid.' }));
+                if (!res.ok || !result.ok) throw new Error(result.error || `HTTP ${res.status}`);
+                textarea.value = result.hasil;
+            } catch (err) {
+                alert('Gagal mengoreksi teks: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = labelAsli;
+            }
+        });
+    });
 
     const loadImageAsDataUrl = (src) => new Promise((resolve) => {
         const img = new Image();
@@ -38,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             perihalSurat: document.getElementById('perihalSurat').value,
             namaKegiatan: document.getElementById('namaKegiatan').value,
             tanggalWaktuRapat: document.getElementById('tanggalWaktuRapat').value,
-            tanggalWaktuSelesai: document.getElementById('tanggalWaktuSelesai').value,
+            tanggalWaktuSelesai: sdSelesaiCheckbox.checked ? 's.d Selesai' : document.getElementById('tanggalWaktuSelesai').value,
             tempatRapat: document.getElementById('tempatRapat').value,
             pimpinanRapat: document.getElementById('pimpinanRapat').value,
             pesertaRapat: document.getElementById('pesertaRapat').value,
@@ -49,17 +171,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isComplete = (d) => d.namaPelapor && d.kepada && d.perihalSurat && d.namaKegiatan && d.tanggalWaktuRapat && d.tanggalWaktuSelesai && d.tempatRapat && d.pimpinanRapat && d.pesertaRapat && d.hasilPembahasan && d.kesimpulanSaranRTL;
 
-    const buildPdf = (d) => {
+    const buildPdf = (d, dokumentasi = []) => {
         const startObj = new Date(d.tanggalWaktuRapat);
-        const endObj = new Date(d.tanggalWaktuSelesai);
-        
         const formattedDateStart = startObj.toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         const formattedTimeStart = startObj.toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' });
         
-        const formattedDateEnd = endObj.toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        const formattedTimeEnd = endObj.toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        let isSdSelesai = d.tanggalWaktuSelesai === 's.d Selesai';
+        let formattedDateEnd = '';
+        let formattedTimeEnd = '';
+        let isSameDay = false;
 
-        const isSameDay = startObj.toDateString() === endObj.toDateString();
+        if (!isSdSelesai) {
+            const endObj = new Date(d.tanggalWaktuSelesai);
+            formattedDateEnd = endObj.toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            formattedTimeEnd = endObj.toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' });
+            isSameDay = startObj.toDateString() === endObj.toDateString();
+        }
 
         const pesertaItems = d.pesertaRapat.split('\n').map(i => i.trim()).filter(i => i);
         const hasilItems = d.hasilPembahasan.split('\n').map(i => i.trim()).filter(i => i);
@@ -79,12 +206,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const ensureSpace = (needed) => {
             if (yPos + needed > pageHeight - margin - 6) {
+                const currentFont = doc.getFont().fontName;
+                const currentFontStyle = doc.getFont().fontStyle;
+                
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);
                 doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+                
                 doc.addPage();
                 pageNumber++;
                 yPos = margin;
+                
+                // Kembalikan ke font isi (12pt)
+                doc.setFont(currentFont, currentFontStyle);
+                doc.setFontSize(12);
             }
         };
 
@@ -132,7 +267,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Title
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(13);
+        doc.setFontSize(14);
         const title = 'LAPORAN HASIL KEGIATAN';
         doc.text(title, pageWidth / 2, yPos, { align: 'center' });
         doc.setLineWidth(0.4);
@@ -141,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Header fields
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(11);
+        doc.setFontSize(12);
         const labelWidth = 33;
         const writeField = (label, value, labelBold, valueBold, colonAligned = true) => {
             doc.setFont('helvetica', labelBold ? 'bold' : 'normal');
@@ -184,7 +319,10 @@ document.addEventListener('DOMContentLoaded', () => {
         writeHeaderField('Perihal', d.perihalSurat, false);
         writeField('Nama Kegiatan',  d.namaKegiatan,         true,  false, true);
         
-        if (isSameDay) {
+        if (isSdSelesai) {
+            writeField('Hari/Tanggal',   formattedDateStart,          true,  false, true);
+            writeField('Pukul',          `${formattedTimeStart} WIB s/d Selesai`, true,  false, true);
+        } else if (isSameDay) {
             writeField('Hari/Tanggal',   formattedDateStart,          true,  false, true);
             writeField('Pukul',          `${formattedTimeStart} s/d ${formattedTimeEnd} WIB`, true,  false, true);
         } else {
@@ -233,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const todayFormatted = today.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
         ensureSpace(60);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(12);
         doc.text('Penutup', margin, yPos);
         yPos += lineHeight;
         doc.setFont('helvetica', 'normal');
@@ -266,6 +404,64 @@ document.addEventListener('DOMContentLoaded', () => {
         doc.text('NIP. 198306162011011005', ttdLeft, ttdY);
         doc.setFontSize(9);
         doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+
+        // ===== Lampiran: Dokumentasi Kegiatan =====
+        const hariDenganFoto = (dokumentasi || []).filter(h => h.photos && h.photos.length);
+        if (hariDenganFoto.length) {
+            const currentFont = doc.getFont().fontName;
+            doc.addPage();
+            pageNumber++;
+            yPos = margin;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(13);
+            doc.text('DOKUMENTASI KEGIATAN', pageWidth / 2, yPos, { align: 'center' });
+            doc.setLineWidth(0.4);
+            doc.line(pageWidth / 2 - 45, yPos + 2, pageWidth / 2 + 45, yPos + 2);
+            yPos += 12;
+            doc.setFontSize(12);
+
+            const cols = 2;
+            const gap = 6;
+            const imgW = (contentWidth - gap * (cols - 1)) / cols;
+
+            hariDenganFoto.forEach((hari) => {
+                ensureSpace(lineHeight * 2);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(11);
+                doc.text(hari.label || 'Dokumentasi Kegiatan', margin, yPos);
+                yPos += lineHeight + 2;
+                doc.setFont('helvetica', 'normal');
+
+                let colIdx = 0;
+                let rowStartY = yPos;
+                let rowMaxH = 0;
+
+                hari.photos.forEach((foto) => {
+                    const imgH = imgW / (foto.aspect || 4 / 3);
+                    if (colIdx === 0) {
+                        ensureSpace(imgH + 8);
+                        rowStartY = yPos;
+                    }
+                    const x = margin + colIdx * (imgW + gap);
+                    try { doc.addImage(foto.dataUrl, 'JPEG', x, rowStartY, imgW, imgH); } catch (e) {}
+                    rowMaxH = Math.max(rowMaxH, imgH);
+                    colIdx++;
+                    if (colIdx === cols) {
+                        yPos = rowStartY + rowMaxH + gap;
+                        colIdx = 0;
+                        rowMaxH = 0;
+                    }
+                });
+                if (colIdx !== 0) yPos = rowStartY + rowMaxH + gap;
+                yPos += 6;
+            });
+
+            doc.setFont(currentFont, 'normal');
+            doc.setFontSize(9);
+            doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+        }
+
         return doc;
     };
 
@@ -296,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
     viewReportBtn.addEventListener('click', async () => {
         const d = getFormData();
         if (!isComplete(d)) { alert('Mohon lengkapi semua kolom sebelum melihat pratinjau.'); return; }
-        const doc = buildPdf(d);
+        const doc = buildPdf(d, dokumentasiHari);
         const blob = doc.output('blob');
         if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
         lastBlobUrl = URL.createObjectURL(blob);
@@ -320,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
     exportPdfBtn.addEventListener('click', async () => {
         const d = getFormData();
         if (!isComplete(d)) { alert('Mohon lengkapi semua kolom.'); return; }
-        const doc = buildPdf(d);
+        const doc = buildPdf(d, dokumentasiHari);
         const filename = `Laporan_${d.perihalSurat.replace(/\s/g, '_')}_${new Date().getTime()}.pdf`;
         doc.save(filename);
         exportPdfBtn.disabled = true; exportPdfBtn.textContent = 'Menyimpan...';

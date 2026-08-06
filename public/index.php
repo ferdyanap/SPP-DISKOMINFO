@@ -99,6 +99,10 @@ $user = current_user();
                             <div class="form-group">
                                 <label>Tanggal &amp; Waktu Selesai <span class="req">*</span></label>
                                 <input type="datetime-local" id="tanggalWaktuSelesai" required>
+                                <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="sdSelesai" style="width: auto; margin: 0;">
+                                    <label for="sdSelesai" style="margin: 0; font-weight: normal; cursor: pointer;">s.d Selesai</label>
+                                </div>
                             </div>
                         </div>
                         <div class="form-grid">
@@ -118,15 +122,41 @@ $user = current_user();
                         <div class="form-group">
                             <label>Peserta Rapat <span class="req">*</span></label>
                             <textarea id="pesertaRapat" placeholder="Tulis setiap peserta pada baris baru" rows="4" required></textarea>
+                            <button type="button" class="btn-ai-fix" data-target="pesertaRapat">✨ Perbaiki Ketikan (AI)</button>
                         </div>
                         <div class="form-group">
                             <label>Hasil Pembahasan <span class="req">*</span></label>
                             <textarea id="hasilPembahasan" placeholder="Tulis setiap poin pembahasan pada baris baru" rows="6" required></textarea>
+                            <button type="button" class="btn-ai-fix" data-target="hasilPembahasan">✨ Perbaiki Ketikan (AI)</button>
                         </div>
                         <div class="form-group">
                             <label>Kesimpulan / Saran / RTL <span class="req">*</span></label>
                             <textarea id="kesimpulanSaranRTL" placeholder="Tulis setiap poin kesimpulan pada baris baru" rows="6" required></textarea>
+                            <button type="button" class="btn-ai-fix" data-target="kesimpulanSaranRTL">✨ Perbaiki Ketikan (AI)</button>
                         </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">Dokumentasi Kegiatan</div>
+                        <p style="margin:-6px 0 12px; color:#888; font-size:13px;">Opsional. Tambahkan foto kegiatan per hari, akan disisipkan sebagai lampiran dokumentasi di PDF.</p>
+                        <div id="dokumentasiList"></div>
+                        <button type="button" class="btn btn-secondary" id="tambahHariBtn">+ Tambah Hari</button>
+
+                        <template id="dokHariTemplate">
+                            <div class="dok-hari">
+                                <div class="form-group">
+                                    <label>Label Hari</label>
+                                    <input type="text" class="dok-label" placeholder="Contoh: Hari Pertama (Senin, 6 Juli 2026)">
+                                </div>
+                                <div class="dok-foto-grid"></div>
+                                <div class="dok-foto-actions">
+                                    <label class="btn btn-secondary btn-sm">+ Tambah Foto
+                                        <input type="file" accept="image/*" multiple class="dok-foto-input" hidden>
+                                    </label>
+                                    <button type="button" class="btn-hapus-hari">Hapus Hari Ini</button>
+                                </div>
+                            </div>
+                        </template>
                     </div>
 
                     <div class="button-group">

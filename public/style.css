@@ -346,6 +346,105 @@ body {
   cursor: not-allowed;
 }
 
+/* ===== AI Fix Button ===== */
+.btn-ai-fix {
+  margin-top: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--accent);
+  background: #fdf9ef;
+  color: #7a5d1e;
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-ai-fix:hover {
+  background: #f6ecd3;
+}
+
+.btn-ai-fix:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===== Dokumentasi Kegiatan ===== */
+.dok-hari {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fbfcfd;
+}
+
+.dok-foto-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dok-foto-thumb {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: #eee;
+}
+
+.dok-foto-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dok-foto-thumb .dok-foto-hapus {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.dok-foto-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-sm {
+  flex: none;
+  padding: 8px 14px;
+  font-size: 0.8rem;
+}
+
+.btn-hapus-hari {
+  padding: 8px 14px;
+  border: 1px solid var(--danger);
+  background: #fff;
+  color: var(--danger);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-hapus-hari:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
 /* ===== Preview ===== */
 #reportPreview {
   margin-top: 22px;
