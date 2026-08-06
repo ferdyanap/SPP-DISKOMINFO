@@ -16,9 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $required = [
-    'namaPelapor', 'kepada', 'perihalSurat', 'namaKegiatan', 'tanggalWaktuRapat', 'tanggalWaktuSelesai',
-    'tempatRapat', 'pimpinanRapat', 'pesertaRapat',
-    'hasilPembahasan', 'kesimpulanSaranRTL',
+    'kepada', 'perihalSurat', 'pendahuluan', 'hariTanggal', 'pukul',
+    'tempatRapat', 'acara', 'pimpinanAcara', 'agendaPembahasan',
+    'pesertaRapat', 'hasilPembahasan', 'kesimpulanSaranRTL', 'penandatangan',
 ];
 foreach ($required as $field) {
     if (!isset($_POST[$field]) || trim($_POST[$field]) === '') {
@@ -60,27 +60,6 @@ if ($pdfBlob === false) {
     exit;
 }
 
-// Normalisasi tanggal (datetime-local format: YYYY-MM-DDTHH:MM)
-$tanggalInput = $_POST['tanggalWaktuRapat'];
-$tanggalObj = DateTime::createFromFormat('Y-m-d\TH:i', $tanggalInput)
-    ?: DateTime::createFromFormat('Y-m-d\TH:i:s', $tanggalInput);
-if (!$tanggalObj) {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Format tanggal mulai tidak valid.']);
-    exit;
-}
-$tanggalMysql = $tanggalObj->format('Y-m-d H:i:s');
-
-$tanggalSelesaiInput = $_POST['tanggalWaktuSelesai'];
-$tanggalSelesaiObj = DateTime::createFromFormat('Y-m-d\TH:i', $tanggalSelesaiInput)
-    ?: DateTime::createFromFormat('Y-m-d\TH:i:s', $tanggalSelesaiInput);
-if (!$tanggalSelesaiObj) {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'error' => 'Format tanggal selesai tidak valid.']);
-    exit;
-}
-$tanggalSelesaiMysql = $tanggalSelesaiObj->format('Y-m-d H:i:s');
-
 $filename = $_POST['filename'] ?? ('Laporan_' . time() . '.pdf');
 // Bersihkan nama file
 $filename = preg_replace('/[^A-Za-z0-9._\- ]/', '_', $filename);
@@ -88,31 +67,36 @@ if (!str_ends_with(strtolower($filename), '.pdf')) {
     $filename .= '.pdf';
 }
 
-$createdBy = is_logged_in() ? ($_SESSION['user_id'] ?? null) : null;
+$createdBy   = is_logged_in() ? ($_SESSION['user_id'] ?? null) : null;
+$namaPelapor = is_logged_in() ? ($_SESSION['nama_lengkap'] ?? null) : null;
 
 try {
     $stmt = db()->prepare('
         INSERT INTO laporan (
-            nama_pelapor, kepada, perihal_surat, nama_kegiatan, tanggal_waktu_rapat, tanggal_waktu_selesai,
+            nama_pelapor, kepada, perihal_surat, pendahuluan,
+            nama_kegiatan, hari_tanggal, pukul, agenda_pembahasan,
             tempat_rapat, pimpinan_rapat, peserta_rapat, hasil_pembahasan,
-            kesimpulan_saran_rtl, filename, file_size, pdf_blob, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            kesimpulan_saran_rtl, penandatangan, filename, file_size, pdf_blob, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ');
-    $stmt->bindValue(1,  $_POST['namaPelapor']);
+    $stmt->bindValue(1,  $namaPelapor);
     $stmt->bindValue(2,  $_POST['kepada']);
     $stmt->bindValue(3,  $_POST['perihalSurat']);
-    $stmt->bindValue(4,  $_POST['namaKegiatan']);
-    $stmt->bindValue(5,  $tanggalMysql);
-    $stmt->bindValue(6,  $tanggalSelesaiMysql);
-    $stmt->bindValue(7,  $_POST['tempatRapat']);
-    $stmt->bindValue(8,  $_POST['pimpinanRapat']);
-    $stmt->bindValue(9,  $_POST['pesertaRapat']);
-    $stmt->bindValue(10, $_POST['hasilPembahasan']);
-    $stmt->bindValue(11, $_POST['kesimpulanSaranRTL']);
-    $stmt->bindValue(12, $filename);
-    $stmt->bindValue(13, $pdfFile['size'], PDO::PARAM_INT);
-    $stmt->bindValue(14, $pdfBlob, PDO::PARAM_LOB);
-    $stmt->bindValue(15, $createdBy, $createdBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+    $stmt->bindValue(4,  $_POST['pendahuluan']);
+    $stmt->bindValue(5,  $_POST['acara']);
+    $stmt->bindValue(6,  $_POST['hariTanggal']);
+    $stmt->bindValue(7,  $_POST['pukul']);
+    $stmt->bindValue(8,  $_POST['agendaPembahasan']);
+    $stmt->bindValue(9,  $_POST['tempatRapat']);
+    $stmt->bindValue(10, $_POST['pimpinanAcara']);
+    $stmt->bindValue(11, $_POST['pesertaRapat']);
+    $stmt->bindValue(12, $_POST['hasilPembahasan']);
+    $stmt->bindValue(13, $_POST['kesimpulanSaranRTL']);
+    $stmt->bindValue(14, $_POST['penandatangan']);
+    $stmt->bindValue(15, $filename);
+    $stmt->bindValue(16, $pdfFile['size'], PDO::PARAM_INT);
+    $stmt->bindValue(17, $pdfBlob, PDO::PARAM_LOB);
+    $stmt->bindValue(18, $createdBy, $createdBy === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
     $stmt->execute();
 
     echo json_encode([

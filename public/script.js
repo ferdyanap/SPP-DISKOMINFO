@@ -3,29 +3,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const exportPdfBtn = document.getElementById('exportPdfBtn');
     const reportPreview = document.getElementById('reportPreview');
     const previewContent = document.getElementById('previewContent');
-    const sdSelesaiCheckbox = document.getElementById('sdSelesai');
-    const tanggalWaktuSelesaiInput = document.getElementById('tanggalWaktuSelesai');
-
-    // Handle checkbox change
-    sdSelesaiCheckbox.addEventListener('change', () => {
-        if (sdSelesaiCheckbox.checked) {
-            tanggalWaktuSelesaiInput.disabled = true;
-            tanggalWaktuSelesaiInput.removeAttribute('required');
-            tanggalWaktuSelesaiInput.style.opacity = '0.5';
-        } else {
-            tanggalWaktuSelesaiInput.disabled = false;
-            tanggalWaktuSelesaiInput.setAttribute('required', 'required');
-            tanggalWaktuSelesaiInput.style.opacity = '1';
-        }
-    });
 
     let lastBlobUrl = null;
     let logoDataUrl = null;
     let logoAspect = 1; // width / height
-    let ttdDataUrl = null;
-    let ttdAspect = 1;
 
-    // ===== Dokumentasi Kegiatan =====
+    // ===== Dokumentasi Kegiatan (upload foto per hari) =====
     const dokumentasiList = document.getElementById('dokumentasiList');
     const dokHariTemplate = document.getElementById('dokHariTemplate');
     const tambahHariBtn = document.getElementById('tambahHariBtn');
@@ -151,46 +134,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     loadImageAsDataUrl('logo.png').then(r => { logoDataUrl = r.dataUrl; logoAspect = r.aspect; });
-    loadImageAsDataUrl('ttd.png').then(r => { ttdDataUrl = r.dataUrl; ttdAspect = r.aspect; });
 
     const getFormData = () => {
         return {
-            namaPelapor: document.getElementById('namaPelapor').value,
             kepada: document.getElementById('kepada').value,
             perihalSurat: document.getElementById('perihalSurat').value,
-            namaKegiatan: document.getElementById('namaKegiatan').value,
-            tanggalWaktuRapat: document.getElementById('tanggalWaktuRapat').value,
-            tanggalWaktuSelesai: sdSelesaiCheckbox.checked ? 's.d Selesai' : document.getElementById('tanggalWaktuSelesai').value,
+            pendahuluan: document.getElementById('pendahuluan').value,
+            hariTanggal: document.getElementById('hariTanggal').value,
+            pukul: document.getElementById('pukul').value,
             tempatRapat: document.getElementById('tempatRapat').value,
-            pimpinanRapat: document.getElementById('pimpinanRapat').value,
+            acara: document.getElementById('acara').value,
+            pimpinanAcara: document.getElementById('pimpinanAcara').value,
+            agendaPembahasan: document.getElementById('agendaPembahasan').value,
             pesertaRapat: document.getElementById('pesertaRapat').value,
             hasilPembahasan: document.getElementById('hasilPembahasan').value,
             kesimpulanSaranRTL: document.getElementById('kesimpulanSaranRTL').value,
+            penandatangan: document.getElementById('penandatangan').value,
         };
     };
 
-    const isComplete = (d) => d.namaPelapor && d.kepada && d.perihalSurat && d.namaKegiatan && d.tanggalWaktuRapat && d.tanggalWaktuSelesai && d.tempatRapat && d.pimpinanRapat && d.pesertaRapat && d.hasilPembahasan && d.kesimpulanSaranRTL;
+    const isComplete = (d) => d.kepada && d.perihalSurat && d.pendahuluan && d.hariTanggal && d.pukul &&
+        d.tempatRapat && d.acara && d.pimpinanAcara && d.agendaPembahasan && d.pesertaRapat &&
+        d.hasilPembahasan && d.kesimpulanSaranRTL && d.penandatangan;
 
     const buildPdf = (d, dokumentasi = []) => {
-        const startObj = new Date(d.tanggalWaktuRapat);
-        const formattedDateStart = startObj.toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        const formattedTimeStart = startObj.toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' });
-        
-        let isSdSelesai = d.tanggalWaktuSelesai === 's.d Selesai';
-        let formattedDateEnd = '';
-        let formattedTimeEnd = '';
-        let isSameDay = false;
-
-        if (!isSdSelesai) {
-            const endObj = new Date(d.tanggalWaktuSelesai);
-            formattedDateEnd = endObj.toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-            formattedTimeEnd = endObj.toLocaleString('id-ID', { hour: '2-digit', minute: '2-digit' });
-            isSameDay = startObj.toDateString() === endObj.toDateString();
-        }
-
-        const pesertaItems = d.pesertaRapat.split('\n').map(i => i.trim()).filter(i => i);
         const hasilItems = d.hasilPembahasan.split('\n').map(i => i.trim()).filter(i => i);
         const kesimpulanItems = d.kesimpulanSaranRTL.split('\n').map(i => i.trim()).filter(i => i);
+        const penandatanganList = d.penandatangan.split('\n').map(i => i.trim()).filter(i => i).map(line => {
+            const parts = line.split(';').map(p => p.trim());
+            return { nama: parts[0] || '', nip: parts[1] || '', jabatan: parts[2] || '' };
+        });
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
@@ -208,22 +181,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (yPos + needed > pageHeight - margin - 6) {
                 const currentFont = doc.getFont().fontName;
                 const currentFontStyle = doc.getFont().fontStyle;
-                
+
                 doc.setFont('helvetica', 'normal');
                 doc.setFontSize(9);
                 doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
-                
+
                 doc.addPage();
                 pageNumber++;
                 yPos = margin;
-                
-                // Kembalikan ke font isi (12pt)
+
                 doc.setFont(currentFont, currentFontStyle);
-                doc.setFontSize(12);
+                doc.setFontSize(11);
             }
         };
 
-        // Kop Surat
+        // ===== Kop Surat =====
         const kopTop = yPos;
         const logoHeight = 24;
         const logoWidth = logoHeight * (logoAspect || 1);
@@ -265,73 +237,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
         yPos = kopBottom + 14;
 
-        // Title
+        // ===== Title =====
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(14);
-        const title = 'LAPORAN HASIL KEGIATAN';
+        doc.setFontSize(13);
+        const title = 'LAPORAN PELAKSANAAN KEGIATAN';
         doc.text(title, pageWidth / 2, yPos, { align: 'center' });
-        doc.setLineWidth(0.4);
-        doc.line(pageWidth / 2 - 35, yPos + 1.5, pageWidth / 2 + 35, yPos + 1.5);
         yPos += 10;
 
-        // Header fields
+        // ===== Header: Kepada & Perihal =====
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(12);
-        const labelWidth = 33;
-        const writeField = (label, value, labelBold, valueBold, colonAligned = true) => {
-            doc.setFont('helvetica', labelBold ? 'bold' : 'normal');
-            const labelTextWidth = doc.getTextWidth(label);
-            const colonX = colonAligned ? margin + labelWidth : margin + labelTextWidth + 1.5;
-            const valueX = colonX + 3;
-            const valueLines = doc.splitTextToSize(String(value), contentWidth - (valueX - margin));
-            ensureSpace(lineHeight * valueLines.length);
-            doc.text(label, margin, yPos);
-            doc.text(':', colonX, yPos);
-            doc.setFont('helvetica', valueBold ? 'bold' : 'normal');
-            valueLines.forEach((line, idx) => {
-                doc.text(line, valueX, yPos + idx * lineHeight);
-            });
-            yPos += lineHeight * valueLines.length;
-        };
-
-        const headerLabelWidth = Math.max(
-            doc.getTextWidth('Nama Pelapor'),
-            doc.getTextWidth('Kepada'), 
-            doc.getTextWidth('Perihal')
-        ) + 1.5;
-        const writeHeaderField = (label, value, valueBold) => {
-            doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        const headerLabelWidth = Math.max(doc.getTextWidth('Kepada'), doc.getTextWidth('Perihal')) + 1.5;
+        const writeHeaderField = (label, value) => {
             const colonX = margin + headerLabelWidth;
             const valueX = colonX + 3;
             const valueLines = doc.splitTextToSize(String(value), contentWidth - (valueX - margin));
             ensureSpace(lineHeight * valueLines.length);
             doc.text(label, margin, yPos);
             doc.text(':', colonX, yPos);
-            doc.setFont('helvetica', valueBold ? 'bold' : 'normal');
-            valueLines.forEach((line, idx) => {
-                doc.text(line, valueX, yPos + idx * lineHeight);
-            });
+            valueLines.forEach((line, idx) => { doc.text(line, valueX, yPos + idx * lineHeight); });
             yPos += lineHeight * valueLines.length;
         };
-
-        writeHeaderField('Nama Pelapor', d.namaPelapor, true);
-        writeHeaderField('Kepada',  d.kepada,       true);
-        writeHeaderField('Perihal', d.perihalSurat, false);
-        writeField('Nama Kegiatan',  d.namaKegiatan,         true,  false, true);
-        
-        if (isSdSelesai) {
-            writeField('Hari/Tanggal',   formattedDateStart,          true,  false, true);
-            writeField('Pukul',          `${formattedTimeStart} WIB s/d Selesai`, true,  false, true);
-        } else if (isSameDay) {
-            writeField('Hari/Tanggal',   formattedDateStart,          true,  false, true);
-            writeField('Pukul',          `${formattedTimeStart} s/d ${formattedTimeEnd} WIB`, true,  false, true);
-        } else {
-            writeField('Waktu Mulai',    `${formattedDateStart}, Pukul ${formattedTimeStart} WIB`, true,  false, true);
-            writeField('Waktu Selesai',  `${formattedDateEnd}, Pukul ${formattedTimeEnd} WIB`, true,  false, true);
-        }
-
-        writeField('Tempat',         d.tempatRapat,          true,  false, true);
-        writeField('Pimpinan Rapat', d.pimpinanRapat,        true,  false, true);
+        writeHeaderField('Kepada', d.kepada);
+        writeHeaderField('Perihal', d.perihalSurat);
         yPos += lineHeight;
 
         const toRoman = (num) => {
@@ -341,67 +269,154 @@ document.addEventListener('DOMContentLoaded', () => {
             return result;
         };
 
-        const writeNumberedSection = (heading, items) => {
+        const writeSectionHeading = (heading) => {
             ensureSpace(lineHeight * 2);
             doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
             doc.text(heading, margin, yPos);
             yPos += lineHeight;
             doc.setFont('helvetica', 'normal');
-            doc.setFont('helvetica', 'bold');
-            const headingPrefix = heading.split(' ')[0] + ' ';
-            const numberIndent = doc.getTextWidth(headingPrefix);
-            doc.setFont('helvetica', 'normal');
-            const textIndent = numberIndent + 6;
-            items.forEach((item, idx) => {
-                const number = `${idx + 1}.`;
-                const lines = doc.splitTextToSize(item, contentWidth - textIndent);
-                ensureSpace(lineHeight * lines.length);
-                doc.text(number, margin + numberIndent, yPos);
-                lines.forEach((line, i) => { doc.text(line, margin + textIndent, yPos + i * lineHeight); });
-                yPos += lineHeight * lines.length;
-            });
-            yPos += lineHeight;
         };
 
-        writeNumberedSection(`${toRoman(1)}. PESERTA RAPAT`, pesertaItems);
-        writeNumberedSection(`${toRoman(2)}. HASIL PEMBAHASAN`, hasilItems);
-        writeNumberedSection(`${toRoman(3)}. KESIMPULAN/SARAN/RTL`, kesimpulanItems);
+        const writeParagraph = (text) => {
+            const lines = doc.splitTextToSize(text, contentWidth);
+            ensureSpace(lineHeight * lines.length);
+            lines.forEach((line, i) => { doc.text(line, margin, yPos + i * lineHeight); });
+            yPos += lineHeight * lines.length;
+        };
+
+        const labelWidth = 33;
+        const writeField = (label, value) => {
+            doc.setFont('helvetica', 'normal');
+            const colonX = margin + labelWidth;
+            const valueX = colonX + 3;
+            const valueLines = doc.splitTextToSize(String(value), contentWidth - (valueX - margin));
+            ensureSpace(lineHeight * valueLines.length);
+            doc.text(label, margin, yPos);
+            doc.text(':', colonX, yPos);
+            valueLines.forEach((line, idx) => { doc.text(line, valueX, yPos + idx * lineHeight); });
+            yPos += lineHeight * valueLines.length;
+        };
+
+        // Baris/poin yang sudah punya penomoran sendiri (mis. "1. Satu Data Indonesia"
+        // atau "a. Implementasi ...") dipakai apa adanya supaya tidak tertulis dobel.
+        // Baris tanpa penomoran akan diberi nomor urut otomatis.
+        const writeStructuredList = (items) => {
+            const numberIndent = 0;
+            const textIndent = 6;
+            const subIndent = 6;
+            const subTextIndent = 12;
+            let autoCounter = 0;
+            items.forEach((item) => {
+                const numberMatch = item.match(/^(\d{1,2})\.\s*(.*)$/);
+                const letterMatch = item.match(/^([a-zA-Z])\.\s*(.*)$/);
+
+                if (numberMatch) {
+                    const [, num, text] = numberMatch;
+                    doc.setFont('helvetica', 'bold');
+                    const lines = doc.splitTextToSize(text, contentWidth - textIndent);
+                    ensureSpace(lineHeight * lines.length);
+                    doc.text(`${num}.`, margin + numberIndent, yPos);
+                    lines.forEach((line, i) => { doc.text(line, margin + textIndent, yPos + i * lineHeight); });
+                    yPos += lineHeight * lines.length;
+                    doc.setFont('helvetica', 'normal');
+                } else if (letterMatch) {
+                    const [, letter, text] = letterMatch;
+                    const lines = doc.splitTextToSize(text, contentWidth - subTextIndent);
+                    ensureSpace(lineHeight * lines.length);
+                    doc.text(`${letter}.`, margin + subIndent, yPos);
+                    lines.forEach((line, i) => { doc.text(line, margin + subTextIndent, yPos + i * lineHeight); });
+                    yPos += lineHeight * lines.length;
+                } else {
+                    autoCounter++;
+                    const lines = doc.splitTextToSize(item, contentWidth - textIndent);
+                    ensureSpace(lineHeight * lines.length);
+                    doc.text(`${autoCounter}.`, margin + numberIndent, yPos);
+                    lines.forEach((line, i) => { doc.text(line, margin + textIndent, yPos + i * lineHeight); });
+                    yPos += lineHeight * lines.length;
+                }
+            });
+        };
+
+        // ===== I. Pendahuluan =====
+        writeSectionHeading(`${toRoman(1)}. Pendahuluan`);
+        writeParagraph(d.pendahuluan);
+        yPos += lineHeight;
+
+        // ===== II. Pelaksanaan Tugas =====
+        writeSectionHeading(`${toRoman(2)}. Pelaksanaan Tugas`);
+        writeField('Hari/Tanggal', d.hariTanggal);
+        writeField('Pukul', d.pukul);
+        writeField('Tempat', d.tempatRapat);
+        writeField('Acara', d.acara);
+        writeField('Pimpinan Acara', d.pimpinanAcara);
+        yPos += lineHeight;
+        writeParagraph(d.agendaPembahasan);
+        yPos += lineHeight;
+
+        // ===== III. Peserta Rapat =====
+        writeSectionHeading(`${toRoman(3)}. Peserta Rapat`);
+        writeParagraph(d.pesertaRapat);
+        yPos += lineHeight;
+
+        // ===== IV. Hasil yang Dicapai =====
+        writeSectionHeading(`${toRoman(4)}. Hasil yang Dicapai`);
+        writeStructuredList(hasilItems);
+        yPos += lineHeight;
+
+        // ===== V. Kesimpulan / Saran / RTL =====
+        writeSectionHeading(`${toRoman(5)}. Kesimpulan / Saran / RTL`);
+        writeStructuredList(kesimpulanItems);
+        yPos += lineHeight;
+
+        // ===== VI. Penutup =====
+        ensureSpace(40);
+        writeSectionHeading(`${toRoman(6)}. Penutup`);
+        writeParagraph('Demikian untuk menjadikan periksa.');
+        yPos += lineHeight;
 
         const today = new Date();
         const todayFormatted = today.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
-        ensureSpace(60);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(12);
-        doc.text('Penutup', margin, yPos);
-        yPos += lineHeight;
-        doc.setFont('helvetica', 'normal');
-        doc.text('Demikian untuk menjadikan periksa.', margin, yPos);
+        doc.text(`Dibuat di: Kediri, ${todayFormatted}`, margin, yPos);
         yPos += lineHeight * 2;
-        const ttdLeft = pageWidth / 2 + 10;
-        let ttdY = yPos;
-        doc.text(`Dibuat di  : Kediri, ${todayFormatted}`, ttdLeft, ttdY);
-        ttdY += lineHeight;
-        doc.text('Kepala Bidang Statistik', ttdLeft, ttdY);
-        ttdY += lineHeight;
-        doc.text('Dinas Kominfo Kabupaten Kediri', ttdLeft, ttdY);
-        ttdY += lineHeight;
-        if (ttdDataUrl) {
-            const ttdH = 22;
-            const ttdW = ttdH * (ttdAspect || 1);
-            try { doc.addImage(ttdDataUrl, 'PNG', ttdLeft, ttdY + 1, ttdW, ttdH); } catch (e) {}
-            ttdY += ttdH + 2;
-        } else { ttdY += 22; }
-        doc.setFont('helvetica', 'bold');
-        const namaPejabat = 'Nadlirin, S.H';
-        doc.text(namaPejabat, ttdLeft, ttdY);
-        const namaWidth = doc.getTextWidth(namaPejabat);
-        doc.setLineWidth(0.3);
-        doc.line(ttdLeft, ttdY + 1, ttdLeft + namaWidth, ttdY + 1);
-        ttdY += lineHeight;
+
+        // ===== Tanda tangan (multi penandatangan, tersusun berkolom) =====
+        if (penandatanganList.length) {
+            doc.setFont('helvetica', 'bold');
+            doc.text('Pembuatan laporan', margin, yPos);
+            yPos += lineHeight * 1.5;
+
+            const maxCols = 3;
+            const colWidth = contentWidth / maxCols;
+            for (let row = 0; row < penandatanganList.length; row += maxCols) {
+                const rowItems = penandatanganList.slice(row, row + maxCols);
+                const rowNeeded = lineHeight * 5;
+                ensureSpace(rowNeeded);
+                const rowTop = yPos;
+                rowItems.forEach((p, idx) => {
+                    const colX = margin + idx * colWidth;
+                    let cy = rowTop;
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(11);
+                    doc.text(`${row + idx + 1}.`, colX, cy);
+                    cy += lineHeight;
+                    doc.setFont('helvetica', 'bold');
+                    const namaLines = doc.splitTextToSize(p.nama, colWidth - 4);
+                    namaLines.forEach((line, i) => doc.text(line, colX, cy + i * lineHeight));
+                    cy += lineHeight * namaLines.length;
+                    doc.setFont('helvetica', 'normal');
+                    if (p.nip) { doc.text(p.nip, colX, cy); cy += lineHeight; }
+                    if (p.jabatan) {
+                        const jabatanLines = doc.splitTextToSize(p.jabatan, colWidth - 4);
+                        jabatanLines.forEach((line, i) => doc.text(line, colX, cy + i * lineHeight));
+                        cy += lineHeight * jabatanLines.length;
+                    }
+                });
+                yPos = rowTop + rowNeeded;
+            }
+        }
+
         doc.setFont('helvetica', 'normal');
-        doc.text('Penata Tk.I/III-d', ttdLeft, ttdY);
-        ttdY += lineHeight;
-        doc.text('NIP. 198306162011011005', ttdLeft, ttdY);
         doc.setFontSize(9);
         doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
 

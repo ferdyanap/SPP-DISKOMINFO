@@ -66,73 +66,86 @@ $user = current_user();
 
                     <div class="form-section">
                         <div class="form-section-title">Identitas Surat</div>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Nama Pelapor <span class="req">*</span></label>
-                                <input type="text" id="namaPelapor"
-                                       placeholder="Nama lengkap pelapor"
-                                       value="<?= $user ? htmlspecialchars($user['nama_lengkap']) : '' ?>"
-                                       required>
-                            </div>
-                            <div class="form-group">
-                                <label>Kepada <span class="req">*</span></label>
-                                <input type="text" id="kepada" placeholder="Yth. Kepala Dinas Komunikasi dan Informatika" required>
-                            </div>
+                        <div class="form-group">
+                            <label>Kepada <span class="req">*</span></label>
+                            <input type="text" id="kepada" placeholder="Yth. Kepala Dinas Komunikasi dan Informatika" required>
                         </div>
                         <div class="form-group">
                             <label>Perihal Surat <span class="req">*</span></label>
-                            <input type="text" id="perihalSurat" placeholder="Contoh: Laporan Rapat Koordinasi Review Pengelolaan Aduan Tahun 2025" required>
+                            <input type="text" id="perihalSurat" placeholder="Contoh: Laporan Hasil Kegiatan Pembinaan Penguatan Penyelenggaraan Satu Data Indonesia" required>
                         </div>
                     </div>
 
                     <div class="form-section">
-                        <div class="form-section-title">Detail Kegiatan</div>
+                        <div class="form-section-title">I. Pendahuluan</div>
                         <div class="form-group">
-                            <label>Nama Kegiatan <span class="req">*</span></label>
-                            <input type="text" id="namaKegiatan" placeholder="Contoh: Rapat Koordinasi Review Pengelolaan Aduan Tahun 2025" required>
-                        </div>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Tanggal &amp; Waktu Mulai <span class="req">*</span></label>
-                                <input type="datetime-local" id="tanggalWaktuRapat" required>
-                            </div>
-                            <div class="form-group">
-                                <label>Tanggal &amp; Waktu Selesai <span class="req">*</span></label>
-                                <input type="datetime-local" id="tanggalWaktuSelesai" required>
-                                <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;">
-                                    <input type="checkbox" id="sdSelesai" style="width: auto; margin: 0;">
-                                    <label for="sdSelesai" style="margin: 0; font-weight: normal; cursor: pointer;">s.d Selesai</label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label>Tempat Rapat <span class="req">*</span></label>
-                                <input type="text" id="tempatRapat" placeholder="Ruang Rapat Kepala Diskominfo" required>
-                            </div>
-                            <div class="form-group">
-                                <label>Pimpinan Rapat <span class="req">*</span></label>
-                                <input type="text" id="pimpinanRapat" placeholder="Nama dan jabatan pimpinan" required>
-                            </div>
+                            <label>Latar Belakang / Dasar Pelaksanaan <span class="req">*</span></label>
+                            <textarea id="pendahuluan" placeholder="Tulis latar belakang kegiatan dan dasar pelaksanaannya dalam bentuk paragraf" rows="4" required></textarea>
+                            <button type="button" class="btn-ai-fix" data-target="pendahuluan">✨ Perbaiki Ketikan (AI)</button>
                         </div>
                     </div>
 
                     <div class="form-section">
-                        <div class="form-section-title">Isi Laporan</div>
+                        <div class="form-section-title">II. Pelaksanaan Tugas</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Hari/Tanggal <span class="req">*</span></label>
+                                <input type="text" id="hariTanggal" placeholder="Contoh: Senin - Rabu / 6 - 8 Juni 2026" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Pukul <span class="req">*</span></label>
+                                <input type="text" id="pukul" placeholder="Contoh: 08.30 s.d. selesai" required>
+                            </div>
+                        </div>
                         <div class="form-group">
-                            <label>Peserta Rapat <span class="req">*</span></label>
-                            <textarea id="pesertaRapat" placeholder="Tulis setiap peserta pada baris baru" rows="4" required></textarea>
+                            <label>Tempat <span class="req">*</span></label>
+                            <input type="text" id="tempatRapat" placeholder="Contoh: Auditorium Sekolah Tinggi Multi Media MMTC Yogyakarta" required>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Acara <span class="req">*</span></label>
+                                <input type="text" id="acara" placeholder="Nama kegiatan/acara" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Pimpinan Acara <span class="req">*</span></label>
+                                <input type="text" id="pimpinanAcara" placeholder="Nama dan jabatan pimpinan acara" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Ringkasan Agenda <span class="req">*</span></label>
+                            <textarea id="agendaPembahasan" placeholder="Tulis ringkasan agenda pembahasan dalam bentuk paragraf" rows="3" required></textarea>
+                            <button type="button" class="btn-ai-fix" data-target="agendaPembahasan">✨ Perbaiki Ketikan (AI)</button>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">III. Peserta Rapat</div>
+                        <div class="form-group">
+                            <label>Peserta <span class="req">*</span></label>
+                            <textarea id="pesertaRapat" placeholder="Tulis peserta kegiatan dalam bentuk paragraf" rows="3" required></textarea>
                             <button type="button" class="btn-ai-fix" data-target="pesertaRapat">✨ Perbaiki Ketikan (AI)</button>
                         </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">IV &amp; V. Hasil yang Dicapai / Kesimpulan-Saran-RTL</div>
                         <div class="form-group">
-                            <label>Hasil Pembahasan <span class="req">*</span></label>
-                            <textarea id="hasilPembahasan" placeholder="Tulis setiap poin pembahasan pada baris baru" rows="6" required></textarea>
+                            <label>Hasil yang Dicapai <span class="req">*</span></label>
+                            <textarea id="hasilPembahasan" placeholder="Satu baris per poin. Judul topik diawali angka, mis. &quot;1. Satu Data Indonesia (SDI)&quot;. Sub-poin diawali huruf, mis. &quot;a. Implementasi...&quot;" rows="8" required></textarea>
                             <button type="button" class="btn-ai-fix" data-target="hasilPembahasan">✨ Perbaiki Ketikan (AI)</button>
                         </div>
                         <div class="form-group">
                             <label>Kesimpulan / Saran / RTL <span class="req">*</span></label>
-                            <textarea id="kesimpulanSaranRTL" placeholder="Tulis setiap poin kesimpulan pada baris baru" rows="6" required></textarea>
+                            <textarea id="kesimpulanSaranRTL" placeholder="Format sama seperti Hasil yang Dicapai (angka untuk topik, huruf untuk sub-poin)" rows="8" required></textarea>
                             <button type="button" class="btn-ai-fix" data-target="kesimpulanSaranRTL">✨ Perbaiki Ketikan (AI)</button>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">Penandatangan Laporan</div>
+                        <div class="form-group">
+                            <label>Daftar Penandatangan <span class="req">*</span></label>
+                            <textarea id="penandatangan" placeholder="Satu baris per orang, format: Nama;NIP;Jabatan&#10;Contoh: Nadlirin, S.H;198306162011011005;Kepala Bidang Statistik" rows="4" required></textarea>
                         </div>
                     </div>
 
