@@ -150,6 +150,8 @@ document.addEventListener('DOMContentLoaded', () => {
             hasilPembahasan: document.getElementById('hasilPembahasan').value,
             kesimpulanSaranRTL: document.getElementById('kesimpulanSaranRTL').value,
             penandatangan: document.getElementById('penandatangan').value,
+            tampilkanHalaman: document.getElementById('opsiHalaman').checked,
+            justifyText: document.getElementById('opsiJustify').checked,
         };
     };
 
@@ -157,9 +159,26 @@ document.addEventListener('DOMContentLoaded', () => {
         d.tempatRapat && d.acara && d.pimpinanAcara && d.agendaPembahasan && d.pesertaRapat &&
         d.hasilPembahasan && d.kesimpulanSaranRTL && d.penandatangan;
 
+    // Menggabungkan baris lanjutan (yang tidak diawali "1." atau "a.") ke poin
+    // sebelumnya, supaya kalimat yang kepotong baris saat diketik/di-paste tidak
+    // dianggap poin baru dan diberi nomor sendiri.
+    const mergeContinuationLines = (text) => {
+        const rawLines = (text || '').split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        const merged = [];
+        rawLines.forEach((line) => {
+            const isNewItem = /^\d{1,2}\.\s+/.test(line) || /^[a-zA-Z]\.\s+/.test(line);
+            if (isNewItem || merged.length === 0) {
+                merged.push(line);
+            } else {
+                merged[merged.length - 1] += ' ' + line;
+            }
+        });
+        return merged;
+    };
+
     const buildPdf = (d, dokumentasi = []) => {
-        const hasilItems = d.hasilPembahasan.split('\n').map(i => i.trim()).filter(i => i);
-        const kesimpulanItems = d.kesimpulanSaranRTL.split('\n').map(i => i.trim()).filter(i => i);
+        const hasilItems = mergeContinuationLines(d.hasilPembahasan);
+        const kesimpulanItems = mergeContinuationLines(d.kesimpulanSaranRTL);
         const penandatanganList = d.penandatangan.split('\n').map(i => i.trim()).filter(i => i).map(line => {
             const parts = line.split(';').map(p => p.trim());
             return { nama: parts[0] || '', nip: parts[1] || '', jabatan: parts[2] || '' };
@@ -182,9 +201,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const currentFont = doc.getFont().fontName;
                 const currentFontStyle = doc.getFont().fontStyle;
 
-                doc.setFont('helvetica', 'normal');
-                doc.setFontSize(9);
-                doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+                if (d.tampilkanHalaman) {
+                    doc.setFont('helvetica', 'normal');
+                    doc.setFontSize(9);
+                    doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+                }
 
                 doc.addPage();
                 pageNumber++;
@@ -278,10 +299,17 @@ document.addEventListener('DOMContentLoaded', () => {
             doc.setFont('helvetica', 'normal');
         };
 
-        const writeParagraph = (text) => {
+        const writeParagraph = (text, justify) => {
             const lines = doc.splitTextToSize(text, contentWidth);
             ensureSpace(lineHeight * lines.length);
-            lines.forEach((line, i) => { doc.text(line, margin, yPos + i * lineHeight); });
+            lines.forEach((line, i) => {
+                const isLastLine = i === lines.length - 1;
+                if (justify && !isLastLine) {
+                    doc.text(line, margin, yPos + i * lineHeight, { maxWidth: contentWidth, align: 'justify' });
+                } else {
+                    doc.text(line, margin, yPos + i * lineHeight);
+                }
+            });
             yPos += lineHeight * lines.length;
         };
 
@@ -301,12 +329,24 @@ document.addEventListener('DOMContentLoaded', () => {
         // Baris/poin yang sudah punya penomoran sendiri (mis. "1. Satu Data Indonesia"
         // atau "a. Implementasi ...") dipakai apa adanya supaya tidak tertulis dobel.
         // Baris tanpa penomoran akan diberi nomor urut otomatis.
-        const writeStructuredList = (items) => {
+        const writeStructuredList = (items, justify) => {
             const numberIndent = 0;
             const textIndent = 6;
             const subIndent = 6;
             const subTextIndent = 12;
             let autoCounter = 0;
+
+            const writeWrapped = (lines, x, width) => {
+                lines.forEach((line, i) => {
+                    const isLastLine = i === lines.length - 1;
+                    if (justify && !isLastLine) {
+                        doc.text(line, x, yPos + i * lineHeight, { maxWidth: width, align: 'justify' });
+                    } else {
+                        doc.text(line, x, yPos + i * lineHeight);
+                    }
+                });
+            };
+
             items.forEach((item) => {
                 const numberMatch = item.match(/^(\d{1,2})\.\s*(.*)$/);
                 const letterMatch = item.match(/^([a-zA-Z])\.\s*(.*)$/);
@@ -317,7 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     const lines = doc.splitTextToSize(text, contentWidth - textIndent);
                     ensureSpace(lineHeight * lines.length);
                     doc.text(`${num}.`, margin + numberIndent, yPos);
-                    lines.forEach((line, i) => { doc.text(line, margin + textIndent, yPos + i * lineHeight); });
+                    writeWrapped(lines, margin + textIndent, contentWidth - textIndent);
                     yPos += lineHeight * lines.length;
                     doc.setFont('helvetica', 'normal');
                 } else if (letterMatch) {
@@ -325,14 +365,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     const lines = doc.splitTextToSize(text, contentWidth - subTextIndent);
                     ensureSpace(lineHeight * lines.length);
                     doc.text(`${letter}.`, margin + subIndent, yPos);
-                    lines.forEach((line, i) => { doc.text(line, margin + subTextIndent, yPos + i * lineHeight); });
+                    writeWrapped(lines, margin + subTextIndent, contentWidth - subTextIndent);
                     yPos += lineHeight * lines.length;
                 } else {
                     autoCounter++;
                     const lines = doc.splitTextToSize(item, contentWidth - textIndent);
                     ensureSpace(lineHeight * lines.length);
                     doc.text(`${autoCounter}.`, margin + numberIndent, yPos);
-                    lines.forEach((line, i) => { doc.text(line, margin + textIndent, yPos + i * lineHeight); });
+                    writeWrapped(lines, margin + textIndent, contentWidth - textIndent);
                     yPos += lineHeight * lines.length;
                 }
             });
@@ -340,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // ===== I. Pendahuluan =====
         writeSectionHeading(`${toRoman(1)}. Pendahuluan`);
-        writeParagraph(d.pendahuluan);
+        writeParagraph(d.pendahuluan, d.justifyText);
         yPos += lineHeight;
 
         // ===== II. Pelaksanaan Tugas =====
@@ -351,74 +391,74 @@ document.addEventListener('DOMContentLoaded', () => {
         writeField('Acara', d.acara);
         writeField('Pimpinan Acara', d.pimpinanAcara);
         yPos += lineHeight;
-        writeParagraph(d.agendaPembahasan);
+        writeParagraph(d.agendaPembahasan, d.justifyText);
         yPos += lineHeight;
 
         // ===== III. Peserta Rapat =====
         writeSectionHeading(`${toRoman(3)}. Peserta Rapat`);
-        writeParagraph(d.pesertaRapat);
+        writeParagraph(d.pesertaRapat, d.justifyText);
         yPos += lineHeight;
 
         // ===== IV. Hasil yang Dicapai =====
         writeSectionHeading(`${toRoman(4)}. Hasil yang Dicapai`);
-        writeStructuredList(hasilItems);
+        writeStructuredList(hasilItems, d.justifyText);
         yPos += lineHeight;
 
         // ===== V. Kesimpulan / Saran / RTL =====
         writeSectionHeading(`${toRoman(5)}. Kesimpulan / Saran / RTL`);
-        writeStructuredList(kesimpulanItems);
+        writeStructuredList(kesimpulanItems, d.justifyText);
         yPos += lineHeight;
 
         // ===== VI. Penutup =====
         ensureSpace(40);
         writeSectionHeading(`${toRoman(6)}. Penutup`);
-        writeParagraph('Demikian untuk menjadikan periksa.');
+        writeParagraph('Demikian untuk menjadikan periksa.', d.justifyText);
         yPos += lineHeight;
 
+        // ===== Tanda tangan (rata kanan, satu kolom bertumpuk per orang) =====
         const today = new Date();
         const todayFormatted = today.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
-        doc.text(`Dibuat di: Kediri, ${todayFormatted}`, margin, yPos);
-        yPos += lineHeight * 2;
+        const ttdColX = pageWidth / 2 + 10;
+        const ttdColWidth = pageWidth - margin - ttdColX;
 
-        // ===== Tanda tangan (multi penandatangan, tersusun berkolom) =====
+        ensureSpace(lineHeight * 2);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(11);
+        doc.text(`Dibuat di: Kediri, ${todayFormatted}`, ttdColX, yPos);
+        yPos += lineHeight * 1.5;
+
         if (penandatanganList.length) {
             doc.setFont('helvetica', 'bold');
-            doc.text('Pembuatan laporan', margin, yPos);
+            doc.text('Pembuatan laporan', ttdColX, yPos);
             yPos += lineHeight * 1.5;
 
-            const maxCols = 3;
-            const colWidth = contentWidth / maxCols;
-            for (let row = 0; row < penandatanganList.length; row += maxCols) {
-                const rowItems = penandatanganList.slice(row, row + maxCols);
-                const rowNeeded = lineHeight * 5;
-                ensureSpace(rowNeeded);
-                const rowTop = yPos;
-                rowItems.forEach((p, idx) => {
-                    const colX = margin + idx * colWidth;
-                    let cy = rowTop;
-                    doc.setFont('helvetica', 'normal');
-                    doc.setFontSize(11);
-                    doc.text(`${row + idx + 1}.`, colX, cy);
-                    cy += lineHeight;
-                    doc.setFont('helvetica', 'bold');
-                    const namaLines = doc.splitTextToSize(p.nama, colWidth - 4);
-                    namaLines.forEach((line, i) => doc.text(line, colX, cy + i * lineHeight));
-                    cy += lineHeight * namaLines.length;
-                    doc.setFont('helvetica', 'normal');
-                    if (p.nip) { doc.text(p.nip, colX, cy); cy += lineHeight; }
-                    if (p.jabatan) {
-                        const jabatanLines = doc.splitTextToSize(p.jabatan, colWidth - 4);
-                        jabatanLines.forEach((line, i) => doc.text(line, colX, cy + i * lineHeight));
-                        cy += lineHeight * jabatanLines.length;
-                    }
-                });
-                yPos = rowTop + rowNeeded;
-            }
+            penandatanganList.forEach((p, idx) => {
+                ensureSpace(lineHeight * 4);
+                doc.setFont('helvetica', 'normal');
+                doc.text(`${idx + 1}.`, ttdColX, yPos);
+                yPos += lineHeight;
+
+                doc.setFont('helvetica', 'bold');
+                const namaLines = doc.splitTextToSize(p.nama, ttdColWidth);
+                namaLines.forEach((line, i) => doc.text(line, ttdColX, yPos + i * lineHeight));
+                yPos += lineHeight * namaLines.length;
+
+                doc.setFont('helvetica', 'normal');
+                if (p.nip) { doc.text(p.nip, ttdColX, yPos); yPos += lineHeight; }
+                if (p.jabatan) {
+                    const jabatanLines = doc.splitTextToSize(p.jabatan, ttdColWidth);
+                    jabatanLines.forEach((line, i) => doc.text(line, ttdColX, yPos + i * lineHeight));
+                    yPos += lineHeight * jabatanLines.length;
+                }
+                yPos += lineHeight * 0.5;
+            });
         }
 
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+        if (d.tampilkanHalaman) {
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+        }
 
         // ===== Lampiran: Dokumentasi Kegiatan =====
         const hariDenganFoto = (dokumentasi || []).filter(h => h.photos && h.photos.length);
@@ -473,8 +513,10 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             doc.setFont(currentFont, 'normal');
-            doc.setFontSize(9);
-            doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+            if (d.tampilkanHalaman) {
+                doc.setFontSize(9);
+                doc.text(`Halaman ${pageNumber}`, pageWidth - margin, pageHeight - margin, { align: 'right' });
+            }
         }
 
         return doc;
@@ -534,11 +576,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const doc = buildPdf(d, dokumentasiHari);
         const filename = `Laporan_${d.perihalSurat.replace(/\s/g, '_')}_${new Date().getTime()}.pdf`;
         doc.save(filename);
-        exportPdfBtn.disabled = true; exportPdfBtn.textContent = 'Menyimpan...';
+        alert('Laporan berhasil diunduh.');
+        // Simpan salinan ke database secara diam-diam (best-effort).
+        // Gagal/berhasilnya TIDAK memengaruhi proses download di atas, dan tidak menampilkan alert ke user.
         try {
             await saveLaporanToServer(d, doc.output('blob'), filename);
-            alert('Laporan berhasil diekspor dan tersimpan.');
-        } catch (err) { alert('Gagal menyimpan ke database: ' + err.message); }
-        finally { exportPdfBtn.disabled = false; exportPdfBtn.textContent = 'Export PDF'; }
+        } catch (err) {
+            console.warn('Gagal menyimpan salinan ke database (file tetap terunduh):', err);
+        }
     });
 });

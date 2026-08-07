@@ -172,6 +172,20 @@ $user = current_user();
                         </template>
                     </div>
 
+                    <div class="form-section">
+                        <div class="form-section-title">Opsi Tampilan PDF</div>
+                        <div style="display:flex; flex-direction:column; gap:10px;">
+                            <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;">
+                                <input type="checkbox" id="opsiHalaman" style="width:auto; margin:0;">
+                                Tampilkan nomor halaman
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;">
+                                <input type="checkbox" id="opsiJustify" style="width:auto; margin:0;">
+                                Rata kanan-kiri (justify) untuk paragraf
+                            </label>
+                        </div>
+                    </div>
+
                     <div class="button-group">
                         <button type="button" class="btn btn-secondary" id="viewReportBtn">Pratinjau Laporan</button>
                         <button type="button" class="btn btn-primary" id="exportPdfBtn" style="display: none;">Export PDF</button>
