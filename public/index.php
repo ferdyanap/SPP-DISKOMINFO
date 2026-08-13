@@ -68,11 +68,11 @@ $user = current_user();
                         <div class="form-section-title">Identitas Surat</div>
                         <div class="form-group">
                             <label>Kepada <span class="req">*</span></label>
-                            <input type="text" id="kepada" placeholder="Yth. Kepala Dinas Komunikasi dan Informatika" required>
+                            <input type="text" id="kepada" placeholder="Yth. presiden republik indonesia" required>
                         </div>
                         <div class="form-group">
                             <label>Perihal Surat <span class="req">*</span></label>
-                            <input type="text" id="perihalSurat" placeholder="Contoh: Laporan Hasil Kegiatan Pembinaan Penguatan Penyelenggaraan Satu Data Indonesia" required>
+                            <input type="text" id="perihalSurat" placeholder="Contoh: Laporan Hasil Kegiatan PKL" required>
                         </div>
                     </div>
 
@@ -87,14 +87,41 @@ $user = current_user();
 
                     <div class="form-section">
                         <div class="form-section-title">II. Pelaksanaan Tugas</div>
+                        <div class="form-group">
+                            <label>Hari <span class="req">*</span></label>
+                            <div style="display:flex; flex-wrap:wrap; gap:14px;">
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Senin" style="width:auto; margin:0;"> Senin</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Selasa" style="width:auto; margin:0;"> Selasa</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Rabu" style="width:auto; margin:0;"> Rabu</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Kamis" style="width:auto; margin:0;"> Kamis</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Jumat" style="width:auto; margin:0;"> Jumat</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Sabtu" style="width:auto; margin:0;"> Sabtu</label>
+                                <label style="display:flex; align-items:center; gap:6px; font-weight:normal; cursor:pointer;"><input type="checkbox" class="hari-opt" value="Minggu" style="width:auto; margin:0;"> Minggu</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal <span class="req">*</span></label>
+                            <div id="tanggalKegiatanList"></div>
+                            <button type="button" class="btn btn-secondary btn-sm" id="tambahTanggalBtn">+ Tambah Tanggal</button>
+                            <template id="tanggalKegiatanTemplate">
+                                <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                                    <input type="date" class="tanggal-kegiatan-input" style="flex:1;">
+                                    <button type="button" class="btn-hapus-hari btn-hapus-tanggal" style="padding:8px 12px; flex:none;">Hapus</button>
+                                </div>
+                            </template>
+                        </div>
                         <div class="form-grid">
                             <div class="form-group">
-                                <label>Hari/Tanggal <span class="req">*</span></label>
-                                <input type="text" id="hariTanggal" placeholder="Contoh: Senin - Rabu / 6 - 8 Juni 2026" required>
+                                <label>Jam Mulai <span class="req">*</span></label>
+                                <input type="time" id="jamMulai" required>
                             </div>
                             <div class="form-group">
-                                <label>Pukul <span class="req">*</span></label>
-                                <input type="text" id="pukul" placeholder="Contoh: 08.30 s.d. selesai" required>
+                                <label>Jam Selesai</label>
+                                <input type="time" id="jamSelesai">
+                                <div style="margin-top: 8px; display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" id="sdSelesai" style="width: auto; margin: 0;" checked>
+                                    <label for="sdSelesai" style="margin: 0; font-weight: normal; cursor: pointer;">s.d Selesai</label>
+                                </div>
                             </div>
                         </div>
                         <div class="form-group">
@@ -142,11 +169,52 @@ $user = current_user();
                     </div>
 
                     <div class="form-section">
-                        <div class="form-section-title">Penandatangan Laporan</div>
+                        <div class="form-section-title">VI. Penutup</div>
                         <div class="form-group">
-                            <label>Daftar Penandatangan <span class="req">*</span></label>
-                            <textarea id="penandatangan" placeholder="Satu baris per orang, format: Nama;NIP;Jabatan&#10;Contoh: Nadlirin, S.H;198306162011011005;Kepala Bidang Statistik" rows="4" required></textarea>
+                            <label>Kalimat Penutup <span class="req">*</span></label>
+                            <textarea id="penutupText" placeholder="Contoh: Demikian untuk menjadikan periksa." rows="2" required>Demikian untuk menjadikan periksa.</textarea>
+                            <button type="button" class="btn-ai-fix" data-target="penutupText">✨ Perbaiki Ketikan (AI)</button>
                         </div>
+                    </div>
+
+                    <div class="form-section">
+                        <div class="form-section-title">Penandatangan Laporan</div>
+                        <div class="form-group" style="max-width:260px;">
+                            <label>Tanggal Pembuatan Laporan <span class="req">*</span></label>
+                            <input type="date" id="tanggalPembuatan" required>
+                        </div>
+                        <div style="display:flex; gap:20px; margin-bottom:14px;">
+                            <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;">
+                                <input type="checkbox" id="ttdSertakanNomor" style="width:auto; margin:0;" checked>
+                                Sertakan nomor urut
+                            </label>
+                            <label style="display:flex; align-items:center; gap:8px; font-weight:normal; cursor:pointer;">
+                                <input type="checkbox" id="ttdSertakanJabatan" style="width:auto; margin:0;" checked>
+                                Sertakan jabatan
+                            </label>
+                        </div>
+                        <div id="penandatanganList"></div>
+                        <button type="button" class="btn btn-secondary" id="tambahTtdBtn">+ Tambah Penandatangan</button>
+
+                        <template id="ttdTemplate">
+                            <div class="dok-hari ttd-item">
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label>Nama <span class="req">*</span></label>
+                                        <input type="text" class="ttd-nama" placeholder="Contoh: Ferdyan s.kom">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>NIP</label>
+                                        <input type="text" class="ttd-nip" placeholder="Contoh: 082176588656">
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>Jabatan</label>
+                                    <input type="text" class="ttd-jabatan" placeholder="Contoh:Anak magang ">
+                                </div>
+                                <button type="button" class="btn-hapus-hari btn-hapus-ttd">Hapus Penandatangan Ini</button>
+                            </div>
+                        </template>
                     </div>
 
                     <div class="form-section">

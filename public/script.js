@@ -8,6 +8,112 @@ document.addEventListener('DOMContentLoaded', () => {
     let logoDataUrl = null;
     let logoAspect = 1; // width / height
 
+    const tanggalPembuatanInput = document.getElementById('tanggalPembuatan');
+    if (tanggalPembuatanInput && !tanggalPembuatanInput.value) {
+        tanggalPembuatanInput.value = new Date().toISOString().slice(0, 10);
+    }
+
+    // ===== II. Pelaksanaan Tugas: daftar tanggal kegiatan (bisa lebih dari satu) =====
+    const tanggalKegiatanListEl = document.getElementById('tanggalKegiatanList');
+    const tanggalKegiatanTemplate = document.getElementById('tanggalKegiatanTemplate');
+    const tambahTanggalBtn = document.getElementById('tambahTanggalBtn');
+    let tanggalKegiatanData = []; // [{ value: 'YYYY-MM-DD' }]
+
+    const addTanggalBlock = () => {
+        const tglState = { value: '' };
+        tanggalKegiatanData.push(tglState);
+
+        const node = tanggalKegiatanTemplate.content.cloneNode(true);
+        const wrapper = node.querySelector('div');
+        const input = node.querySelector('.tanggal-kegiatan-input');
+        const hapusBtn = node.querySelector('.btn-hapus-tanggal');
+
+        input.addEventListener('change', () => { tglState.value = input.value; });
+        hapusBtn.addEventListener('click', () => {
+            const idx = tanggalKegiatanData.indexOf(tglState);
+            if (idx !== -1) tanggalKegiatanData.splice(idx, 1);
+            wrapper.remove();
+        });
+
+        tanggalKegiatanListEl.appendChild(node);
+    };
+
+    if (tambahTanggalBtn) {
+        tambahTanggalBtn.addEventListener('click', addTanggalBlock);
+    }
+    addTanggalBlock(); // minimal 1 tanggal saat form dibuka
+
+    // ===== Jam mulai / selesai =====
+    const sdSelesaiCheckbox = document.getElementById('sdSelesai');
+    const jamSelesaiInput = document.getElementById('jamSelesai');
+    if (sdSelesaiCheckbox && jamSelesaiInput) {
+        const syncJamSelesai = () => {
+            if (sdSelesaiCheckbox.checked) {
+                jamSelesaiInput.disabled = true;
+                jamSelesaiInput.removeAttribute('required');
+                jamSelesaiInput.value = '';
+                jamSelesaiInput.style.opacity = '0.5';
+            } else {
+                jamSelesaiInput.disabled = false;
+                jamSelesaiInput.setAttribute('required', 'required');
+                jamSelesaiInput.style.opacity = '1';
+            }
+        };
+        sdSelesaiCheckbox.addEventListener('change', syncJamSelesai);
+        syncJamSelesai();
+    }
+
+    // ===== Helper format Hari/Tanggal/Pukul dari input terstruktur =====
+    const BULAN_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    const formatTanggalSingle = (dateStr) => {
+        const [y, m, dd] = dateStr.split('-').map(Number);
+        return `${dd} ${BULAN_ID[m - 1]} ${y}`;
+    };
+
+    const formatTanggalList = (dateStrs) => {
+        const valid = [...new Set(dateStrs.filter(Boolean))].sort();
+        if (!valid.length) return '';
+        if (valid.length === 1) return formatTanggalSingle(valid[0]);
+        const parts = valid.map(s => { const [y, m, dd] = s.split('-').map(Number); return { y, m, dd, raw: s }; });
+        const first = parts[0], last = parts[parts.length - 1];
+        if (parts.length === 2 && first.y === last.y && first.m === last.m) {
+            return `${first.dd} \u2013 ${last.dd} ${BULAN_ID[first.m - 1]} ${first.y}`;
+        }
+        return parts.map(p => formatTanggalSingle(p.raw)).join(', ');
+    };
+
+    const formatHariList = (hariArr) => {
+        if (!hariArr.length) return '';
+        if (hariArr.length === 1) return hariArr[0];
+        if (hariArr.length === 2) return `${hariArr[0]} - ${hariArr[1]}`;
+        return hariArr.join(', ');
+    };
+
+    const formatJam = (t) => (t || '').replace(':', '.');
+
+    const getHariTanggalPukul = () => {
+        const hariSelected = Array.from(document.querySelectorAll('.hari-opt:checked')).map(el => el.value);
+        const tanggalSelected = tanggalKegiatanData.map(t => t.value).filter(Boolean);
+        const hariTanggal = `${formatHariList(hariSelected)} / ${formatTanggalList(tanggalSelected)}`;
+
+        const jamMulai = document.getElementById('jamMulai').value;
+        const sdSelesai = document.getElementById('sdSelesai').checked;
+        const jamSelesai = document.getElementById('jamSelesai').value;
+        const pukul = jamMulai
+            ? `${formatJam(jamMulai)} s.d. ${sdSelesai ? 'selesai' : formatJam(jamSelesai)}`
+            : '';
+
+        return {
+            hariTanggal,
+            pukul,
+            hariCount: hariSelected.length,
+            tanggalCount: tanggalSelected.length,
+            jamMulaiFilled: !!jamMulai,
+            jamSelesaiOk: sdSelesai || !!jamSelesai,
+        };
+    };
+
     // ===== Dokumentasi Kegiatan (upload foto per hari) =====
     const dokumentasiList = document.getElementById('dokumentasiList');
     const dokHariTemplate = document.getElementById('dokHariTemplate');
@@ -84,6 +190,41 @@ document.addEventListener('DOMContentLoaded', () => {
         tambahHariBtn.addEventListener('click', addHariBlock);
     }
 
+    // ===== Penandatangan Laporan (dinamis per-orang) =====
+    const penandatanganListEl = document.getElementById('penandatanganList');
+    const ttdTemplate = document.getElementById('ttdTemplate');
+    const tambahTtdBtn = document.getElementById('tambahTtdBtn');
+    let penandatanganData = []; // [{ nama: '', nip: '', jabatan: '' }]
+
+    const addTtdBlock = () => {
+        const ttdState = { nama: '', nip: '', jabatan: '' };
+        penandatanganData.push(ttdState);
+
+        const node = ttdTemplate.content.cloneNode(true);
+        const wrapper = node.querySelector('.ttd-item');
+        const namaInput = node.querySelector('.ttd-nama');
+        const nipInput = node.querySelector('.ttd-nip');
+        const jabatanInput = node.querySelector('.ttd-jabatan');
+        const hapusBtn = node.querySelector('.btn-hapus-ttd');
+
+        namaInput.addEventListener('input', () => { ttdState.nama = namaInput.value; });
+        nipInput.addEventListener('input', () => { ttdState.nip = nipInput.value; });
+        jabatanInput.addEventListener('input', () => { ttdState.jabatan = jabatanInput.value; });
+
+        hapusBtn.addEventListener('click', () => {
+            const idx = penandatanganData.indexOf(ttdState);
+            if (idx !== -1) penandatanganData.splice(idx, 1);
+            wrapper.remove();
+        });
+
+        penandatanganListEl.appendChild(node);
+    };
+
+    if (tambahTtdBtn) {
+        tambahTtdBtn.addEventListener('click', addTtdBlock);
+    }
+    addTtdBlock(); // minimal 1 baris penandatangan saat form dibuka
+
     // ===== Koreksi Ketikan (AI) =====
     document.querySelectorAll('.btn-ai-fix').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -96,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const teksAsli = textarea.value;
             btn.disabled = true;
             const labelAsli = btn.textContent;
-            btn.textContent = 'Memproses...';
+            btn.textContent = 'Memproses... (bisa sampai ~1 menit)';
             try {
                 const res = await fetch('../api/koreksi_teks.php', {
                     method: 'POST',
@@ -136,12 +277,17 @@ document.addEventListener('DOMContentLoaded', () => {
     loadImageAsDataUrl('logo.png').then(r => { logoDataUrl = r.dataUrl; logoAspect = r.aspect; });
 
     const getFormData = () => {
+        const htp = getHariTanggalPukul();
         return {
             kepada: document.getElementById('kepada').value,
             perihalSurat: document.getElementById('perihalSurat').value,
             pendahuluan: document.getElementById('pendahuluan').value,
-            hariTanggal: document.getElementById('hariTanggal').value,
-            pukul: document.getElementById('pukul').value,
+            hariTanggal: htp.hariTanggal,
+            pukul: htp.pukul,
+            hariCount: htp.hariCount,
+            tanggalCount: htp.tanggalCount,
+            jamMulaiFilled: htp.jamMulaiFilled,
+            jamSelesaiOk: htp.jamSelesaiOk,
             tempatRapat: document.getElementById('tempatRapat').value,
             acara: document.getElementById('acara').value,
             pimpinanAcara: document.getElementById('pimpinanAcara').value,
@@ -149,15 +295,20 @@ document.addEventListener('DOMContentLoaded', () => {
             pesertaRapat: document.getElementById('pesertaRapat').value,
             hasilPembahasan: document.getElementById('hasilPembahasan').value,
             kesimpulanSaranRTL: document.getElementById('kesimpulanSaranRTL').value,
-            penandatangan: document.getElementById('penandatangan').value,
+            penutupText: document.getElementById('penutupText').value,
+            tanggalPembuatan: document.getElementById('tanggalPembuatan').value,
             tampilkanHalaman: document.getElementById('opsiHalaman').checked,
             justifyText: document.getElementById('opsiJustify').checked,
+            ttdSertakanNomor: document.getElementById('ttdSertakanNomor').checked,
+            ttdSertakanJabatan: document.getElementById('ttdSertakanJabatan').checked,
         };
     };
 
-    const isComplete = (d) => d.kepada && d.perihalSurat && d.pendahuluan && d.hariTanggal && d.pukul &&
+    const isComplete = (d) => d.kepada && d.perihalSurat && d.pendahuluan &&
+        d.hariCount > 0 && d.tanggalCount > 0 && d.jamMulaiFilled && d.jamSelesaiOk &&
         d.tempatRapat && d.acara && d.pimpinanAcara && d.agendaPembahasan && d.pesertaRapat &&
-        d.hasilPembahasan && d.kesimpulanSaranRTL && d.penandatangan;
+        d.hasilPembahasan && d.kesimpulanSaranRTL && d.penutupText && d.tanggalPembuatan &&
+        penandatanganData.some(p => p.nama && p.nama.trim());
 
     // Menggabungkan baris lanjutan (yang tidak diawali "1." atau "a.") ke poin
     // sebelumnya, supaya kalimat yang kepotong baris saat diketik/di-paste tidak
@@ -176,13 +327,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return merged;
     };
 
-    const buildPdf = (d, dokumentasi = []) => {
+    const buildPdf = (d, dokumentasi = [], penandatangan = []) => {
         const hasilItems = mergeContinuationLines(d.hasilPembahasan);
         const kesimpulanItems = mergeContinuationLines(d.kesimpulanSaranRTL);
-        const penandatanganList = d.penandatangan.split('\n').map(i => i.trim()).filter(i => i).map(line => {
-            const parts = line.split(';').map(p => p.trim());
-            return { nama: parts[0] || '', nip: parts[1] || '', jabatan: parts[2] || '' };
-        });
+        const penandatanganList = penandatangan.filter(p => p.nama && p.nama.trim());
 
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF();
@@ -299,13 +447,28 @@ document.addEventListener('DOMContentLoaded', () => {
             doc.setFont('helvetica', 'normal');
         };
 
+        // jsPDF hanya menerapkan align:'justify' jika teks dikirim sebagai array,
+        // jadi untuk pemanggilan per-baris (string biasa) kita hitung sendiri
+        // spasi antar kata agar baris pas rata kanan-kiri.
+        const drawJustifiedLine = (line, x, y, maxWidth) => {
+            const words = line.split(' ').filter(w => w.length);
+            if (words.length <= 1) { doc.text(line, x, y); return; }
+            const totalTextWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
+            const spaceWidth = (maxWidth - totalTextWidth) / (words.length - 1);
+            let cx = x;
+            words.forEach((w) => {
+                doc.text(w, cx, y);
+                cx += doc.getTextWidth(w) + spaceWidth;
+            });
+        };
+
         const writeParagraph = (text, justify) => {
             const lines = doc.splitTextToSize(text, contentWidth);
             ensureSpace(lineHeight * lines.length);
             lines.forEach((line, i) => {
                 const isLastLine = i === lines.length - 1;
                 if (justify && !isLastLine) {
-                    doc.text(line, margin, yPos + i * lineHeight, { maxWidth: contentWidth, align: 'justify' });
+                    drawJustifiedLine(line, margin, yPos + i * lineHeight, contentWidth);
                 } else {
                     doc.text(line, margin, yPos + i * lineHeight);
                 }
@@ -340,7 +503,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 lines.forEach((line, i) => {
                     const isLastLine = i === lines.length - 1;
                     if (justify && !isLastLine) {
-                        doc.text(line, x, yPos + i * lineHeight, { maxWidth: width, align: 'justify' });
+                        drawJustifiedLine(line, x, yPos + i * lineHeight, width);
                     } else {
                         doc.text(line, x, yPos + i * lineHeight);
                     }
@@ -412,45 +575,68 @@ document.addEventListener('DOMContentLoaded', () => {
         // ===== VI. Penutup =====
         ensureSpace(40);
         writeSectionHeading(`${toRoman(6)}. Penutup`);
-        writeParagraph('Demikian untuk menjadikan periksa.', d.justifyText);
+        writeParagraph(d.penutupText, d.justifyText);
         yPos += lineHeight;
 
-        // ===== Tanda tangan (rata kanan, satu kolom bertumpuk per orang) =====
-        const today = new Date();
-        const todayFormatted = today.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
-        const ttdColX = pageWidth / 2 + 10;
-        const ttdColWidth = pageWidth - margin - ttdColX;
+        // ===== Tanda tangan: seluruh blok (judul + tabel) di sisi kanan halaman =====
+        const [tglYear, tglMonth, tglDay] = (d.tanggalPembuatan || '').split('-').map(Number);
+        const tglDibuat = tglYear ? new Date(tglYear, tglMonth - 1, tglDay) : new Date();
+        const tglFormatted = tglDibuat.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+
+        const ttdBlockX = pageWidth / 2 + 5; // blok tanda tangan mulai dari tengah ke kanan
+        const ttdBlockWidth = pageWidth - margin - ttdBlockX;
 
         ensureSpace(lineHeight * 2);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(11);
-        doc.text(`Dibuat di: Kediri, ${todayFormatted}`, ttdColX, yPos);
-        yPos += lineHeight * 1.5;
+        doc.text(`Dibuat di: Kediri, ${tglFormatted}`, pageWidth - margin, yPos, { align: 'right' });
+        yPos += lineHeight * 1.6;
 
         if (penandatanganList.length) {
+            const noColWidth = d.ttdSertakanNomor ? 12 : 0;
+            const detailColWidth = ttdBlockWidth - noColWidth;
+            const cellPad = 2.5;
+
+            // Baris header "Pembuatan laporan" — bagian dari kotak yang sama (menyatu, bukan mengambang)
+            const headerRowHeight = lineHeight * 1.5;
+            ensureSpace(headerRowHeight);
+            doc.setDrawColor(0);
+            doc.setLineWidth(0.2);
+            doc.rect(ttdBlockX, yPos, ttdBlockWidth, headerRowHeight);
             doc.setFont('helvetica', 'bold');
-            doc.text('Pembuatan laporan', ttdColX, yPos);
-            yPos += lineHeight * 1.5;
+            doc.setFontSize(10);
+            doc.text('Pembuatan laporan', ttdBlockX + cellPad, yPos + headerRowHeight / 2 + 1.2);
+            yPos += headerRowHeight;
 
+            doc.setFontSize(10);
             penandatanganList.forEach((p, idx) => {
-                ensureSpace(lineHeight * 4);
-                doc.setFont('helvetica', 'normal');
-                doc.text(`${idx + 1}.`, ttdColX, yPos);
-                yPos += lineHeight;
+                const namaLines = doc.splitTextToSize(p.nama || '-', detailColWidth - cellPad * 2);
+                const nipLines = p.nip ? doc.splitTextToSize(p.nip, detailColWidth - cellPad * 2) : [];
+                const jabatanLines = (d.ttdSertakanJabatan && p.jabatan) ? doc.splitTextToSize(p.jabatan, detailColWidth - cellPad * 2) : [];
+                const totalLines = namaLines.length + nipLines.length + jabatanLines.length;
+                const rowHeight = Math.max(lineHeight * 1.6, totalLines * (lineHeight - 1) + cellPad * 2);
 
-                doc.setFont('helvetica', 'bold');
-                const namaLines = doc.splitTextToSize(p.nama, ttdColWidth);
-                namaLines.forEach((line, i) => doc.text(line, ttdColX, yPos + i * lineHeight));
-                yPos += lineHeight * namaLines.length;
+                ensureSpace(rowHeight);
+                const rowTop = yPos;
 
-                doc.setFont('helvetica', 'normal');
-                if (p.nip) { doc.text(p.nip, ttdColX, yPos); yPos += lineHeight; }
-                if (p.jabatan) {
-                    const jabatanLines = doc.splitTextToSize(p.jabatan, ttdColWidth);
-                    jabatanLines.forEach((line, i) => doc.text(line, ttdColX, yPos + i * lineHeight));
-                    yPos += lineHeight * jabatanLines.length;
+                doc.setDrawColor(0);
+                doc.setLineWidth(0.2);
+                if (d.ttdSertakanNomor) {
+                    doc.rect(ttdBlockX, rowTop, noColWidth, rowHeight);
+                    doc.setFont('helvetica', 'normal');
+                    doc.text(String(idx + 1), ttdBlockX + noColWidth / 2, rowTop + rowHeight / 2 + 1.2, { align: 'center' });
                 }
-                yPos += lineHeight * 0.5;
+                doc.rect(ttdBlockX + noColWidth, rowTop, detailColWidth, rowHeight);
+
+                let cy = rowTop + cellPad + 3;
+                const tx = ttdBlockX + noColWidth + cellPad;
+                doc.setFont('helvetica', 'bold');
+                namaLines.forEach((line) => { doc.text(line, tx, cy); cy += lineHeight - 1; });
+                doc.setFont('helvetica', 'normal');
+                nipLines.forEach((line) => { doc.text(line, tx, cy); cy += lineHeight - 1; });
+                jabatanLines.forEach((line) => { doc.text(line, tx, cy); cy += lineHeight - 1; });
+
+                yPos = rowTop + rowHeight;
             });
         }
 
@@ -549,7 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
     viewReportBtn.addEventListener('click', async () => {
         const d = getFormData();
         if (!isComplete(d)) { alert('Mohon lengkapi semua kolom sebelum melihat pratinjau.'); return; }
-        const doc = buildPdf(d, dokumentasiHari);
+        const doc = buildPdf(d, dokumentasiHari, penandatanganData);
         const blob = doc.output('blob');
         if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
         lastBlobUrl = URL.createObjectURL(blob);
@@ -573,14 +759,15 @@ document.addEventListener('DOMContentLoaded', () => {
     exportPdfBtn.addEventListener('click', async () => {
         const d = getFormData();
         if (!isComplete(d)) { alert('Mohon lengkapi semua kolom.'); return; }
-        const doc = buildPdf(d, dokumentasiHari);
+        const doc = buildPdf(d, dokumentasiHari, penandatanganData);
         const filename = `Laporan_${d.perihalSurat.replace(/\s/g, '_')}_${new Date().getTime()}.pdf`;
         doc.save(filename);
         alert('Laporan berhasil diunduh.');
         // Simpan salinan ke database secara diam-diam (best-effort).
         // Gagal/berhasilnya TIDAK memengaruhi proses download di atas, dan tidak menampilkan alert ke user.
         try {
-            await saveLaporanToServer(d, doc.output('blob'), filename);
+            const formExtra = { ...d, penandatangan: JSON.stringify(penandatanganData) };
+            await saveLaporanToServer(formExtra, doc.output('blob'), filename);
         } catch (err) {
             console.warn('Gagal menyimpan salinan ke database (file tetap terunduh):', err);
         }
