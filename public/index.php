@@ -141,7 +141,7 @@ $user = current_user();
                         <div class="form-group">
                             <label>Ringkasan Agenda <span class="req">*</span></label>
                             <textarea id="agendaPembahasan" placeholder="Tulis ringkasan agenda pembahasan dalam bentuk paragraf" rows="3" required></textarea>
-                            <button type="button" class="btn-ai-fix" data-target="agendaPembahasan">✨ Perbaiki Ketikan (AI)</button>
+
                         </div>
                     </div>
 
@@ -150,7 +150,7 @@ $user = current_user();
                         <div class="form-group">
                             <label>Peserta <span class="req">*</span></label>
                             <textarea id="pesertaRapat" placeholder="Tulis peserta kegiatan dalam bentuk paragraf" rows="3" required></textarea>
-                            <button type="button" class="btn-ai-fix" data-target="pesertaRapat">✨ Perbaiki Ketikan (AI)</button>
+                   
                         </div>
                     </div>
 
@@ -159,12 +159,12 @@ $user = current_user();
                         <div class="form-group">
                             <label>Hasil yang Dicapai <span class="req">*</span></label>
                             <textarea id="hasilPembahasan" placeholder="Satu baris per poin. Judul topik diawali angka, mis. &quot;1. Satu Data Indonesia (SDI)&quot;. Sub-poin diawali huruf, mis. &quot;a. Implementasi...&quot;" rows="8" required></textarea>
-                            <button type="button" class="btn-ai-fix" data-target="hasilPembahasan">✨ Perbaiki Ketikan (AI)</button>
+   
                         </div>
                         <div class="form-group">
                             <label>Kesimpulan / Saran / RTL <span class="req">*</span></label>
                             <textarea id="kesimpulanSaranRTL" placeholder="Format sama seperti Hasil yang Dicapai (angka untuk topik, huruf untuk sub-poin)" rows="8" required></textarea>
-                            <button type="button" class="btn-ai-fix" data-target="kesimpulanSaranRTL">✨ Perbaiki Ketikan (AI)</button>
+                            
                         </div>
                     </div>
 
@@ -173,7 +173,7 @@ $user = current_user();
                         <div class="form-group">
                             <label>Kalimat Penutup <span class="req">*</span></label>
                             <textarea id="penutupText" placeholder="Contoh: Demikian untuk menjadikan periksa." rows="2" required>Demikian untuk menjadikan periksa.</textarea>
-                            <button type="button" class="btn-ai-fix" data-target="penutupText">✨ Perbaiki Ketikan (AI)</button>
+                       
                         </div>
                     </div>
 
