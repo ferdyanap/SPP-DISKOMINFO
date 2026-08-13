@@ -81,7 +81,6 @@ $user = current_user();
                         <div class="form-group">
                             <label>Latar Belakang / Dasar Pelaksanaan <span class="req">*</span></label>
                             <textarea id="pendahuluan" placeholder="Tulis latar belakang kegiatan dan dasar pelaksanaannya dalam bentuk paragraf" rows="4" required></textarea>
-                            <button type="button" class="btn-ai-fix" data-target="pendahuluan">✨ Perbaiki Ketikan (AI)</button>
                         </div>
                     </div>
 
