@@ -37,13 +37,14 @@ body {
 
 /* ===== Top Bar ===== */
 .topbar {
-  background: var(--primary);
-  color: #fff;
+  background: #fff;
+  color: var(--primary);
   padding: 12px 28px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  box-shadow: var(--shadow-md);
+   gap: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border-bottom: 1px solid #e8ecf1;
   position: sticky;
   top: 0;
   z-index: 100;
@@ -54,6 +55,7 @@ body {
   align-items: center;
   gap: 14px;
   min-width: 0;
+  flex: 1;
 }
 
 .topbar-brand img {
@@ -78,11 +80,13 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--primary);
 }
 
 .topbar-brand-text span {
   font-size: 0.78rem;
-  opacity: 0.85;
+  color: #6b7280;
+  opacity: 1;
 }
 
 .topbar-user {
@@ -100,19 +104,21 @@ body {
   display: block;
   font-size: 0.9rem;
   font-weight: 600;
+  color: var(--primary);
 }
 
 .user-info small {
   font-size: 0.72rem;
-  opacity: 0.8;
+  color: #888;
+  opacity: 1;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .btn-logout {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #fdecea;
+  color: var(--danger);
+  border: 1px solid transparent;
   padding: 7px 14px;
   border-radius: var(--radius);
   font-size: 0.82rem;
@@ -126,6 +132,7 @@ body {
 
 .btn-logout:hover {
   background: var(--danger);
+  color: #fff;
   border-color: var(--danger);
 }
 
@@ -501,5 +508,221 @@ body {
 
   .page-header h2 {
     font-size: 1.2rem;
+  }
+}
+
+/* ============== SIDEBAR LAYOUT (disalin dari admin/assets/admin.css
+   supaya halaman ini mandiri, tidak tergantung path lintas folder) ============== */
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 260px;
+  background: #003366;
+  color: #fff;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  height: 100vh;
+  z-index: 1000;
+}
+
+.sidebar.collapsed {
+  width: 70px;
+}
+
+.sidebar-header {
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.sidebar-header img {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  object-fit: contain;
+}
+
+.sidebar-header span {
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  transition: opacity 0.3s;
+}
+
+.sidebar.collapsed .sidebar-header span {
+  opacity: 0;
+  width: 0;
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 20px 0;
+  overflow-y: auto;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  transition: all 0.2s;
+  gap: 15px;
+  white-space: nowrap;
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  stroke-width: 2;
+  flex-shrink: 0;
+}
+
+.nav-item span {
+  font-size: 0.9rem;
+  transition: opacity 0.2s;
+  overflow: hidden;
+}
+
+.sidebar.collapsed .nav-item {
+  justify-content: center;
+  padding: 12px 0;
+  gap: 0;
+}
+
+.sidebar.collapsed .nav-item span {
+  opacity: 0;
+  width: 0;
+  margin: 0;
+  display: none;
+}
+
+.sidebar.collapsed .nav-item.active {
+  border-left: none;
+  padding-left: 0;
+  border-right: 3px solid #4d9aff;
+}
+
+.nav-item:hover, .nav-item.active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.nav-item.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-left: 3px solid #4d9aff;
+  padding-left: 21px;
+}
+
+.sidebar-footer {
+  padding: 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-footer form {
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+
+.sidebar-footer .nav-item-btn {
+  background: none;
+  border: none;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  font-size: inherit;
+  color: rgba(255, 255, 255, 0.7);
+  outline: none;
+  display: flex;
+  align-items: center;
+  padding: 12px 24px;
+  gap: 15px;
+}
+
+.sidebar-footer .nav-item-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.sidebar.collapsed .sidebar-footer .nav-item-btn {
+  padding: 12px 0;
+  justify-content: center;
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.sidebar-overlay.show {
+  display: block;
+  opacity: 1;
+}
+
+.main-content {
+  flex: 1;
+  margin-left: 260px;
+  transition: all 0.3s ease;
+  min-width: 0;
+}
+
+.main-content.expanded {
+  margin-left: 70px;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.toggle-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    transform: translateX(-100%);
+    width: 240px;
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.2);
+  }
+
+  .main-content,
+  .main-content.expanded {
+    margin-left: 0;
   }
 }

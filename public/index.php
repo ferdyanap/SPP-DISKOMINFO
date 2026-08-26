@@ -23,14 +23,51 @@ $user = current_user();
     </script>
 </head>
 <body>
-    <header class="topbar">
-        <div class="topbar-brand">
-            <img src="logo.png" alt="Logo Diskominfo">
-            <div class="topbar-brand-text">
-                <h1>Diskominfo Kabupaten Kediri</h1>
-                <span>Sistem Pembuatan Laporan Otomatis</span>
+    <div class="admin-layout">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="logo.png" alt="Logo">
+                <span>DISKOMINFO</span>
             </div>
-        </div>
+            <nav class="sidebar-nav">
+                <a href="../admin/dashboard.php" class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+                    <span>Monitoring</span>
+                </a>
+                <a href="index.php" class="nav-item active">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    <span>Buat Laporan</span>
+                </a>
+                <a href="../admin/users.php" class="nav-item">
+                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <span>Kelola User</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <form method="POST" action="../admin/logout.php" style="margin:0;" onsubmit="return confirm('Yakin ingin keluar?');">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="nav-item nav-item-btn">
+                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+    <div class="main-content" id="main-content">
+    <header class="topbar">
+        <button class="toggle-btn" id="toggle-btn" aria-label="Toggle sidebar" style="color: var(--primary); margin-right:8px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+<div class="topbar-brand">
+    <div class="topbar-brand-text">
+        <h1>Diskominfo Kabupaten Kediri</h1>
+        <span>Sistem Pembuatan Laporan Otomatis</span>
+    </div>
+</div>
         <div class="topbar-user">
             <?php if ($user): ?>
                 <div class="user-info">
@@ -269,6 +306,44 @@ $user = current_user();
             <p>&copy; 2026 Dinas Komunikasi dan Informatika Kabupaten Kediri</p>
         </div>
     </main>
+    </div>
+    </div>
+
+    <script>
+        const toggleBtn = document.getElementById('toggle-btn');
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const overlay = document.getElementById('sidebar-overlay');
+        const isMobile = () => window.matchMedia('(max-width: 768px)').matches;
+
+        toggleBtn.addEventListener('click', () => {
+            if (isMobile()) {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('show');
+            } else {
+                sidebar.classList.toggle('collapsed');
+                mainContent.classList.toggle('expanded');
+                localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed'));
+            }
+        });
+
+        overlay.addEventListener('click', () => {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+        });
+
+        if (!isMobile() && localStorage.getItem('sidebarCollapsed') === 'true') {
+            sidebar.classList.add('collapsed');
+            mainContent.classList.add('expanded');
+        }
+
+        window.addEventListener('resize', () => {
+            if (!isMobile()) {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('show');
+            }
+        });
+    </script>
 
     <script>
         document.write('<script src="script.js?v=' + new Date().getTime() + '"><\/script>');

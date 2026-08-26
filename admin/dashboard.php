@@ -44,7 +44,7 @@ $total = (int) $countStmt->fetchColumn();
 $totalPages = max(1, (int) ceil($total / $perPage));
 
 // Ambil data halaman ini
-$sql = "SELECT l.id, l.nama_pelapor, l.kepada, l.perihal_surat, l.nama_kegiatan, l.tanggal_waktu_rapat,
+$sql = "SELECT l.id, l.nama_pelapor, l.kepada, l.perihal_surat, l.nama_kegiatan, l.hari_tanggal, l.pukul,
                l.tempat_rapat, l.pimpinan_rapat, l.filename, l.file_size, l.created_at,
                u.nama_lengkap AS created_by_name
         FROM laporan l
@@ -222,7 +222,10 @@ $formatDate = function ($datetime) {
                                             </div>
                                         </td>
                                         <td><?= htmlspecialchars($row['nama_kegiatan'], ENT_QUOTES, 'UTF-8') ?></td>
-                                        <td><?= $formatDate($row['tanggal_waktu_rapat']) ?></td>
+                                        <td>
+                                            <?= htmlspecialchars($row['hari_tanggal'] ?? '-', ENT_QUOTES, 'UTF-8') ?><br>
+                                            <span class="cell-sub"><?= htmlspecialchars($row['pukul'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                                        </td>
                                         <td><?= htmlspecialchars($row['pimpinan_rapat'], ENT_QUOTES, 'UTF-8') ?></td>
                                         <td><?= $formatDate($row['created_at']) ?></td>
                                         <td><?= $formatSize((int) $row['file_size']) ?></td>
